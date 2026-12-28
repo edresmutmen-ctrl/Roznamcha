@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function myUser() { return get(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function activeUser() { return signedIn() && myUser().data.active == true; }
+    function owner() {
+      return activeUser() &&
+        get(/databases/$(database)/documents/system/owner).data.uid == request.auth.uid &&
+        myUser().data.role == 'owner';
+    }
+    function admin() { return activeUser() && (owner() || myUser().data.role == 'admin'); }
+    function bookMember(bookId) {
+      return activeUser() &&
+        request.auth.uid in get(/databases/$(database)/documents/books/$(bookId)).data.memberUids;
+    }
+    function bookPermission(bookId, permission) {
+      return admin() || (bookMember(bookId) &&
+        myUser().data.permissions[bookId][permission] == true);
+    }
+
+    match /system/owner {
+      allow read: if signedIn();
+      allow create: if signedIn() &&
+        !exists(/databases/$(database)/documents/system/owner) &&
+        request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if activeUser() && (uid == request.auth.uid || admin());
+      allow create: if (
+        signedIn() && uid == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/system/owner).data.uid == request.auth.uid &&
+        request.resource.data.role == 'owner'
+      ) || (
+        signedIn() && uid == request.auth.uid &&
+        exists(/databases/$(database)/documents/system/owner) &&
+        get(/databases/$(database)/documents/system/owner).data.uid != request.auth.uid &&
+        request.resource.data.role == 'staff'
+      );
+      allow update: if owner() &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['role','active','permissions','name']);
+      allow delete: if owner() && uid != request.auth.uid;
+    }
+
+    match /books/{bookId} {
+      allow read: if activeUser() && (request.auth.uid in resource.data.memberUids || admin());
+      allow create: if admin() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.memberUids == [request.auth.uid];
+      allow update: if admin() &&
+        request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if admin() || bookPermission(bookId, 'deleteBook');
+    }
+
+    match /entries/{entryId} {
+      allow read: if activeUser() &&
+        (admin() || bookMember(resource.data.bookId));
+      allow create: if activeUser() &&
+        bookPermission(request.resource.data.bookId,
+          request.resource.data.type == 'in' ? 'cashIn' : 'cashOut');
+      allow update: if activeUser() &&
+        bookPermission(resource.data.bookId, 'editEntry') &&
+        request.resource.data.bookId == resource.data.bookId;
+      allow delete: if activeUser() &&
+        bookPermission(resource.data.bookId, 'deleteEntry');
+    }
+  }
+}
