@@ -13,7 +13,7 @@ const firebaseConfig = {
   measurementId: "G-5DNHK9FZT8"
 };
 
-const OWNER_EMAIL = "Saifullahsafi788@gmail.com";
+const OWNER_EMAIL = "saifullahsafi788@gmail.com";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
