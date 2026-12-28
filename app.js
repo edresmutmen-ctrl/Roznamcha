@@ -94,10 +94,29 @@ function renderProfile(){
   $("settingsRole").textContent=(profile.role||"staff").toUpperCase();
 }
 
-async function getMyBooks(){
-  const q=query(collection(db,"books"),where("memberUids","array-contains",currentUser.uid));
-  const s=await getDocs(q);return s.docs.map(d=>({id:d.id,...d.data()}));
+
+async function getMyBooks() {
+  if (isOwner()) {
+    const s = await getDocs(collection(db, "books"));
+    return s.docs.map(d => ({
+      id: d.id,
+      ...d.data()
+    }));
+  }
+
+  const q = query(
+    collection(db, "books"),
+    where("memberUids", "array-contains", currentUser.uid)
+  );
+
+  const s = await getDocs(q);
+
+  return s.docs.map(d => ({
+    id: d.id,
+    ...d.data()
+  }));
 }
+
 async function loadBooks(){
   try{
     const books=await getMyBooks();
