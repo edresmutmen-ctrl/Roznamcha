@@ -13,6 +13,7 @@ const firebaseConfig = {
   measurementId: "G-5DNHK9FZT8"
 };
 
+const OWNER_EMAIL = "Saifullahsafi788@gmail.com";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -22,7 +23,11 @@ provider.setCustomParameters({ prompt: "select_account" });
 const $ = id => document.getElementById(id);
 let currentUser = null, profile = null, activeBook = null, activeEntries = [], editingEntry = null, selectedMember = null;
 const fmt = n => new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(Number(n||0));
-const today = () => new Date().toISOString().slice(0,10);
+const today = () => {
+  const d = new Date();
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0,10);
+};
 function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
 function showLogin(msg=""){ $("loginPanel").hidden=false;$("mainApp").hidden=true;$("loginStatus").textContent=msg }
 function showApp(){ $("loginPanel").hidden=true;$("mainApp").hidden=false }
@@ -35,21 +40,41 @@ document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",(
 
 $("googleLogin").addEventListener("click",async()=>{
   $("googleLogin").disabled=true;$("loginStatus").textContent="مهرباني وکړئ، انتظار وکړئ...";
-  try{await signInWithPopup(auth,provider)}catch(e){showLogin("ننوتل ناکام شول: "+e.message)}finally{$("googleLogin").disabled=false}
+  try{await signInWithPopup(auth,provider)}catch(e){showLogin("ننوتل ناکام شول: "+(e.code||e.message))}finally{$("googleLogin").disabled=false}
 });
 
+/* Fixed owner account: only this Gmail can bootstrap the owner record. */
 async function ensureProfile(user){
-  const userRef=doc(db,"users",user.uid), ownerRef=doc(db,"system","owner");
+  if(!user.email) throw new Error("د Google حساب ایمیل ونه موندل شو.");
+  const userRef=doc(db,"users",user.uid);
+  const ownerRef=doc(db,"system","owner");
   await runTransaction(db,async tx=>{
-    const existing=await tx.get(userRef); if(existing.exists()) return;
+    const existing=await tx.get(userRef);
     const owner=await tx.get(ownerRef);
+    if(existing.exists()) return;
+
+    const data={
+      uid:user.uid,
+      email:user.email,
+      name:user.displayName||user.email,
+      photoURL:user.photoURL||"",
+      createdAt:serverTimestamp(),
+      active:true
+    };
+
     if(!owner.exists()){
+      if(user.email.toLowerCase()!==OWNER_EMAIL.toLowerCase()){
+        throw new Error("لومړی باید د اصلي مالک Gmail داخل شي.");
+      }
       tx.set(ownerRef,{uid:user.uid,email:user.email,createdAt:serverTimestamp()});
-      tx.set(userRef,{uid:user.uid,email:user.email,name:user.displayName||user.email,photoURL:user.photoURL||"",role:"owner",createdAt:serverTimestamp(),active:true});
+      tx.set(userRef,{...data,role:"owner"});
+    }else if(owner.data().uid===user.uid){
+      tx.set(userRef,{...data,role:"owner"});
     }else{
-      tx.set(userRef,{uid:user.uid,email:user.email,name:user.displayName||user.email,photoURL:user.photoURL||"",role:"staff",createdAt:serverTimestamp(),active:true,permissions:{}});
+      tx.set(userRef,{...data,role:"staff",permissions:{}});
     }
   });
+
   const snap=await getDoc(userRef);
   if(!snap.exists()) throw new Error("د کارن پروفایل جوړ نه شو.");
   profile={id:user.uid,...snap.data()};
@@ -59,14 +84,14 @@ async function ensureProfile(user){
 onAuthStateChanged(auth,async user=>{
   if(!user){currentUser=null;profile=null;showLogin();return}
   currentUser=user;
-  try{await ensureProfile(user);showApp();renderProfile();await loadHome();}catch(e){showLogin(e.message)}
+  try{await ensureProfile(user);showApp();renderProfile();await loadHome();}
+  catch(e){showLogin(e.message||"د حساب د چمتو کولو ستونزه.");}
 });
 function renderProfile(){
   $("welcomeName").textContent=profile.name||currentUser.email;
-  $("rolePill").textContent=profile.role.toUpperCase();
+  $("rolePill").textContent=(profile.role||"staff").toUpperCase();
   $("settingsEmail").textContent=currentUser.email;
-  $("settingsRole").textContent=profile.role.toUpperCase();
-  $("teamTab").hidden=false;
+  $("settingsRole").textContent=(profile.role||"staff").toUpperCase();
 }
 
 async function getMyBooks(){
@@ -76,7 +101,7 @@ async function getMyBooks(){
 async function loadBooks(){
   try{
     const books=await getMyBooks();
-    $("booksList").innerHTML="";
+    $("booksList").innerHTML="";$("booksList").classList.toggle("empty",!books.length);
     if(!books.length){$("booksList").textContent="تر اوسه کتاب نشته. نوی کتاب جوړ کړئ.";return}
     books.sort((a,b)=>(b.updatedAt?.seconds||0)-(a.updatedAt?.seconds||0));
     books.forEach(book=>{
@@ -159,7 +184,7 @@ $("toggleEntryTypeBtn").addEventListener("click",async e=>{
 });
 $("copyEntryBtn").addEventListener("click",async e=>{
   e.preventDefault();if(!can("copyEntry"))return toast("د کاپي اجازه نشته");
-  try{const {id,...data}=editingEntry;await addDoc(collection(db,"entries"),{...data,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdBy:currentUser.uid,updatedBy:currentUser.uid,remark:(data.remark||"")+" (کاپي)"});$("editDialog").close();toast("ثبت کاپي شو");await loadEntries()}catch(err){toast(err.message)}
+  try{const {id,...data}=editingEntry;await addDoc(collection(db,"entries"),{...data,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdBy:currentUser.uid,updatedBy:currentUser.uid,remark:(data.remark||"")+" (کاپي)"});$("editDialog").close();toast("ثبت کاپي شو");await loadEntries();await loadHome()}catch(err){toast(err.message)}
 });
 $("deleteEntryBtn").addEventListener("click",async e=>{
   e.preventDefault();if(!can("deleteEntry"))return toast("د حذف اجازه نشته");
@@ -169,19 +194,25 @@ $("deleteEntryBtn").addEventListener("click",async e=>{
 $("shareEntryBtn").addEventListener("click",e=>{
   e.preventDefault();if(!can("shareWhatsApp"))return toast("د WhatsApp شریکولو اجازه نشته");
   const msg=`روزنامچه\nکتاب: ${activeBook.name}\nډول: ${editingEntry.type==="in"?"Cash In":"Cash Out"}\nاندازه: ${fmt(editingEntry.amount)} ${activeBook.currency}\nتشریح: ${editingEntry.remark||"—"}\nنېټه: ${editingEntry.date||"—"}`;
-  window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank");
+  window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank","noopener");
 });
 $("bookMenuBtn").addEventListener("click",async()=>{
-  const action=prompt("1 = د کتاب نوم بدلول\n2 = کتاب حذفول\n3 = د کتاب اجازې");
+  const action=prompt("1 = د کتاب نوم بدلول\n2 = کتاب حذفول");
   if(action==="1"){
     if(!can("renameBook"))return toast("د نوم بدلولو اجازه نشته");
     const name=prompt("نوی نوم:",activeBook.name);if(!name?.trim())return;
-    try{await updateDoc(doc(db,"books",activeBook.id),{name:name.trim(),updatedAt:serverTimestamp()});activeBook.name=name.trim();$("bookTitle").textContent=name.trim();toast("نوم بدل شو");}catch(e){toast(e.message)}
+    try{await updateDoc(doc(db,"books",activeBook.id),{name:name.trim(),updatedAt:serverTimestamp()});activeBook.name=name.trim();$("bookTitle").textContent=name.trim();toast("نوم بدل شو");}
+    catch(e){toast(e.message)}
   }else if(action==="2"){
     if(!can("deleteBook"))return toast("د کتاب حذفولو اجازه نشته");
     if(!confirm("کتاب او ټول ثبتونه حذف شي؟ دا کار بېرته نه راګرځي."))return;
-    try{const q=query(collection(db,"entries"),where("bookId","==",activeBook.id));const s=await getDocs(q);for(const d of s.docs)await deleteDoc(d.ref);await deleteDoc(doc(db,"books",activeBook.id));activeBook=null;$("bookDetail").hidden=true;$("booksList").hidden=false;await loadBooks();toast("کتاب حذف شو")}catch(e){toast(e.message)}
-  }else if(action==="3"){toast("د کتاب اجازې د ټیم له برخې څخه په راتلونکي پړاو کې تنظیمېږي.")}
+    try{
+      const q=query(collection(db,"entries"),where("bookId","==",activeBook.id));const s=await getDocs(q);
+      for(const d of s.docs)await deleteDoc(d.ref);
+      await deleteDoc(doc(db,"books",activeBook.id));activeBook=null;
+      $("bookDetail").hidden=true;$("booksList").hidden=false;await loadBooks();toast("کتاب حذف شو");
+    }catch(e){toast(e.message)}
+  }
 });
 async function loadHome(){
   try{
@@ -211,7 +242,8 @@ async function loadTeam(){
 }
 $("saveRoleBtn").addEventListener("click",async e=>{
   e.preventDefault();if(!isOwner()||!selectedMember)return;
-  try{await updateDoc(doc(db,"users",selectedMember.id),{role:$("teamRole").value});$("teamDialog").close();toast("رول بدل شو");await loadTeam()}catch(err){toast("رول نه بدلېږي: "+err.message)}
+  try{await updateDoc(doc(db,"users",selectedMember.id),{role:$("teamRole").value});$("teamDialog").close();toast("رول بدل شو");await loadTeam()}
+  catch(err){toast("رول نه بدلېږي: "+err.message)}
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
 $("accountBtn").addEventListener("click",()=>switchTab("settings"));

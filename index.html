@@ -13,15 +13,15 @@
   <div class="app-shell">
     <header class="topbar">
       <div><div class="eyebrow">ستاسو د کاروبار حساب</div><h1>روزنامچه</h1></div>
-      <button id="accountBtn" class="icon-btn" title="حساب">👤</button>
+      <button id="accountBtn" class="icon-btn" title="حساب" aria-label="حساب">👤</button>
     </header>
 
     <section id="loginPanel" class="panel login-panel">
       <div class="brand-mark">ر</div>
       <h2>روزنامچې ته ښه راغلاست</h2>
-      <p class="muted">د خپل Gmail له لارې داخل شئ. لومړی جوړ شوی حساب به د اپلیکیشن اصلي مالک وي.</p>
+      <p class="muted">د خپل Gmail له لارې داخل شئ. ټاکل شوی Gmail به د اپلیکیشن اصلي مالک وي.</p>
       <button id="googleLogin" class="primary wide">د Google له لارې ننوتل</button>
-      <p id="loginStatus" class="status"></p>
+      <p id="loginStatus" class="status" role="status"></p>
     </section>
 
     <main id="mainApp" hidden>
@@ -33,7 +33,7 @@
       </nav>
 
       <section id="homeTab" class="tab-page">
-        <div class="welcome"><div><div class="muted small">ښه راغلاست</div><h2 id="welcomeName">کارن</h2></div><span id="rolePill" class="pill">Staff</span></div>
+        <div class="welcome"><div><div class="muted small">ښه راغلاست</div><h2 id="welcomeName">کارن</h2></div><span id="rolePill" class="pill">STAFF</span></div>
         <div class="summary-grid">
           <article class="summary-card"><span>ټول داخل</span><strong id="sumIn">0</strong></article>
           <article class="summary-card"><span>ټول خارج</span><strong id="sumOut">0</strong></article>
@@ -67,9 +67,9 @@
       </section>
 
       <section id="teamTab" class="tab-page" hidden>
-        <div class="section-head"><div><h2>د کاروبار ټیم</h2><p class="muted small">د کارکوونکو رول او لاسرسی تنظیم کړئ.</p></div></div>
+        <div class="section-head"><div><h2>د کاروبار ټیم</h2><p class="muted small">د کارکوونکو رولونه وګورئ او تنظیم کړئ.</p></div></div>
         <div id="teamList" class="panel empty">د ټیم معلومات...</div>
-        <p class="hint">لومړی حساب Owner دی. Owner کولای شي Admin وټاکي؛ د کتابونو اجازې د هر کتاب له تنظیماتو اداره کېږي.</p>
+        <p class="hint">ټاکل شوی Gmail Owner دی. Owner کولای شي نور غړي Admin یا Staff وټاکي. د کتابونو شریکول او د هر کتاب جلا اجازې په دې نسخه کې لا نه دي فعالې.</p>
       </section>
 
       <section id="settingsTab" class="tab-page" hidden>

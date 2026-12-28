@@ -1,23 +1,27 @@
-Roz namcha - لومړنی آنلاین جوړښت
+# Roz Namcha — روزنامچه
 
-دا نسخه د Firebase پروژې roznmcha لپاره چمتو شوې ده.
+## د فایلونو محتوا
+- `index.html` د اپلیکیشن مخ
+- `app.js` د Firebase Authentication او Firestore منطق
+- `style.css` د موبایل او کمپیوټر ډیزاین
+- `manifest.webmanifest` د PWA انسټال تنظیمات
+- `sw.js` د service worker
+- `firestore.rules` د Firestore امنیتي قواعد
 
-مهم:
-- دا د جوړولو لومړنی پړاو دی، بشپړ تولیدي سیستم نه دی.
-- د Firestore قواعد د firestore.rules په فایل کې دي؛ د قواعدو د خپرولو مخکې باید د Firebase Emulator/Rules Playground له لارې وازمویل شي.
-- په دې پړاو کې د کتاب د غړو اضافه کول او د هر کتاب د اجازو UI لا نه دی بشپړ شوی.
-- د راپورونو/WhatsApp لپاره اوس د یوې معاملې شریکول شته؛ د کتاب بشپړ راپور او ورځني/میاشتني راپورونه به وروسته ورزیاتېږي.
-- د بایومتریک قلف، Backup او د کتاب د غړو د اجازو بشپړ کنټرول لا نه دي فعال.
-- د Firebase Authentication کې Google provider باید Enabled وي.
-- Firestore Database باید جوړ وي.
-- د Firebase config د app.js په سر کې د roznmcha پروژې له معلوماتو سره ځای پر ځای شوی.
+## د Firebase تنظیم
+دا پروژه د `roznmcha` Firebase project configuration کاروي.
+په Firebase Console کې:
+1. Authentication > Sign-in method > Google فعال کړئ.
+2. Authentication > Settings > Authorized domains کې د GitHub Pages domain اضافه کړئ.
+3. Firestore Database > Rules ته لاړ شئ، د `firestore.rules` منځپانګه ځای پر ځای او Publish یې کړئ.
+4. د `Saifullahsafi788@gmail.com` حساب په Google Sign-in کې لومړی ځل داخل کړئ، څو Owner پروفایل جوړ شي.
 
-د GitHub لپاره:
-1) ZIP خلاص کړئ.
-2) دننه فایلونه (index.html, app.js, style.css, manifest.webmanifest, sw.js, firestore.rules, README-PASHTO.txt) د Roznamcha repository په root کې Upload files کړئ.
-3) Commit changes وکړئ.
-4) GitHub Settings > Pages کې Deploy from a branch، branch main، folder /(root) وټاکئ.
+## GitHub Pages
+ټول فایلونه د repository په root کې upload کړئ، په ځانګړي ډول `index.html`.
+GitHub Pages د `main` branch او `/ (root)` څخه فعال کړئ.
 
-د Firestore Rules:
-د firestore.rules متن په مستقیم ډول د Firebase Console > Firestore Database > Rules کې د ازموینې او بیاکتنې وروسته نشر کړئ.
-تر هغې پورې Database به د read/write اجازه نه ورکوي.
+## مهم محدودیتونه
+- دا نسخه د موجود HTML/JS جوړښت پر بنسټ بشپړه شوې لومړنۍ نسخه ده؛ د ټیم د غړو رول بدلول پکې شته.
+- د یو کتاب د څو کارکوونکو ترمنځ د شریکولو او د هر کارکوونکي لپاره د کتاب ځانګړو permissions د مدیریت UI لا نه دی جوړ شوی.
+- د Rules بدلونونه مخکې له عملي استعماله په خپل Firebase پروژه کې وازمویئ.
+- Firebase Web API key د ویب اپلیکیشن عام config دی؛ امنیت باید د Firestore Rules او Authentication له لارې وساتل شي.
