@@ -17,19 +17,30 @@ p{line-height:1.8}.small{font-size:.82rem}
 .brand-mark{width:62px;height:62px;border-radius:20px;background:#6d28d9;color:#fff;display:grid;place-items:center;font-size:2rem;font-weight:800;margin:0 auto 15px;box-shadow:0 8px 20px #6d28d944}
 .login-panel p{font-size:.9rem}
 .primary,.positive,.negative,.danger,.secondary{padding:11px 16px;border-radius:13px;font-weight:700;transition:.15s}
-.primary{background:#6d28d9;color:white}.primary:active,.positive:active,.negative:active{transform:scale(.98)}
+.primary{background:#6d28d9;color:white}.primary:active,.positive:active,.negative:active,.home-action:active{transform:scale(.98)}
 .wide{width:100%;margin-top:10px}
 .icon-btn{width:42px;height:42px;border-radius:14px;background:#fff;color:#5b21b6;font-size:1.2rem;box-shadow:0 3px 14px #32105e12}
 .status{min-height:24px;color:#b42318;font-size:.85rem}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;background:#ebe4f6;padding:6px;border-radius:16px;margin:0 0 18px;position:sticky;top:6px;z-index:5}
-.tab{padding:10px 4px;border-radius:12px;background:transparent;color:#655b73;font-size:.88rem;font-weight:700}
-.tab.active{background:#fff;color:#5b21b6;box-shadow:0 2px 9px #32105e12}
 .welcome,.section-head,.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .welcome{padding:8px 3px 14px}.welcome h2{font-size:1.35rem}
 .pill{display:inline-flex;align-items:center;justify-content:center;background:#f0e8ff;color:#5b21b6;padding:5px 11px;border-radius:30px;font-size:.72rem;font-weight:800}
 .summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0 16px}
 .summary-card{padding:13px 10px;min-width:0}.summary-card span{display:block;color:#81788f;font-size:.76rem}.summary-card strong{display:block;font-size:1.1rem;margin-top:6px;overflow-wrap:anywhere}
 .summary-card.balance{background:#f2eaff;border-color:#e5d6ff;color:#5420a4}
+.home-actions{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:18px 0 22px}
+.home-action{min-height:142px;border-radius:22px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:1.3rem;box-shadow:0 10px 24px #32105e20;transition:transform .15s,filter .15s}
+.home-action small{font-size:.78rem;font-weight:600;opacity:.92}
+.home-action-icon{width:42px;height:42px;border-radius:15px;background:#ffffff2b;display:grid;place-items:center;font-size:1.8rem;margin-bottom:3px}
+.home-in{background:linear-gradient(145deg,#16a765,#087443)}
+.home-out{background:linear-gradient(145deg,#ef5350,#b42318)}
+.folder-section{margin:24px 0 8px}
+.folder-heading{margin:0 2px 13px;color:#4c1d95;font-size:1.05rem}
+.folder-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.folder-card{min-height:116px;padding:15px 12px;border:1px solid #eee5fa;border-radius:18px;background:#fff;box-shadow:0 7px 20px #32105e0a;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;text-align:right;color:#39264f}
+.folder-card:active{transform:scale(.98)}
+.folder-icon{font-size:1.6rem;margin-bottom:3px}
+.folder-card strong{font-size:.92rem;color:#4c1d95}
+.folder-card small{font-size:.72rem;color:#8b8298}
 .section-head{margin-bottom:13px}.section-head h2{margin:0}.section-head .small{margin:3px 0 0}
 .text-btn{background:transparent;color:#6d28d9;font-weight:700;padding:8px}
 .book-list{display:grid;gap:10px}
@@ -57,4 +68,5 @@ dialog input,dialog select{display:block;width:100%;padding:12px;border:1px soli
 .wrap{justify-content:center}
 .toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#241532;color:#fff;padding:11px 17px;border-radius:13px;box-shadow:0 8px 25px #0003;transition:.2s;z-index:20;max-width:90%;text-align:center;font-size:.86rem}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-@media(max-width:420px){.summary-card{padding:11px 8px}.summary-card strong{font-size:.98rem}.tab{font-size:.8rem}.panel{padding:15px}.section-head{gap:7px}}
+@media(max-width:420px){.summary-card{padding:11px 8px}.summary-card strong{font-size:.98rem}.panel{padding:15px}}
+@media(max-width:360px){.home-action{min-height:126px;font-size:1.12rem}.folder-card{min-height:105px;padding:12px 10px}}

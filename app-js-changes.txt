@@ -1,0 +1,33 @@
+د app.js لپاره اړین بدلونونه:
+
+1) د OWNER_EMAIL کرښه په دې بدله کړئ:
+const OWNER_EMAIL = "saifullahsaf788@gmail.com";
+
+2) د موجودو event listener کرښو لاندې دا کوډ ورزیات کړئ:
+async function startHomeEntry(type){
+  try{
+    const books = await getMyBooks();
+    if(!books.length){
+      switchTab("books");
+      toast("لومړی نوی کتاب جوړ کړئ، بیا ثبت وکړئ.");
+      return;
+    }
+    let book = books[0];
+    if(books.length > 1){
+      const menu = books.map((b,i)=>`${i+1} = ${b.name}`).join("\\n");
+      const answer = prompt("د ثبت لپاره کتاب وټاکئ:\\n"+menu);
+      const index = Number(answer)-1;
+      if(!Number.isInteger(index) || index<0 || index>=books.length) return;
+      book = books[index];
+    }
+    await openBook(book);
+    switchTab("books");
+    openEntryForm(type);
+  }catch(e){
+    toast("کتابونه نه لوډېږي: "+e.message);
+  }
+}
+$("homeCashInBtn").addEventListener("click",()=>startHomeEntry("in"));
+$("homeCashOutBtn").addEventListener("click",()=>startHomeEntry("out"));
+
+یادونه: دا کوډ د کورپاڼې د Cash In/Cash Out تڼۍ د کتاب له انتخاب سره نښلوي. که یوازې یو کتاب وي، هماغه په اتومات ډول ټاکي.

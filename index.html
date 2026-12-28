@@ -25,24 +25,38 @@
     </section>
 
     <main id="mainApp" hidden>
-      <nav class="tabs">
-        <button class="tab active" data-tab="home">کور</button>
-        <button class="tab" data-tab="books">کتابونه</button>
-        <button class="tab" data-tab="team">ټیم</button>
-        <button class="tab" data-tab="settings">تنظیمات</button>
-      </nav>
-
       <section id="homeTab" class="tab-page">
         <div class="welcome"><div><div class="muted small">ښه راغلاست</div><h2 id="welcomeName">کارن</h2></div><span id="rolePill" class="pill">STAFF</span></div>
+
         <div class="summary-grid">
           <article class="summary-card"><span>ټول داخل</span><strong id="sumIn">0</strong></article>
           <article class="summary-card"><span>ټول خارج</span><strong id="sumOut">0</strong></article>
           <article class="summary-card balance"><span>خالص بیلانس</span><strong id="netBalance">0</strong></article>
         </div>
+
+        <div class="home-actions">
+          <button id="homeCashInBtn" class="home-action home-in" type="button">
+            <span class="home-action-icon">＋</span><span>Cash In</span><small>پیسې داخلول</small>
+          </button>
+          <button id="homeCashOutBtn" class="home-action home-out" type="button">
+            <span class="home-action-icon">－</span><span>Cash Out</span><small>پیسې ایستل</small>
+          </button>
+        </div>
+
         <div class="panel">
           <div class="section-head"><h3>وروستي ثبتونه</h3><button class="text-btn" data-goto="books">کتابونه</button></div>
           <div id="recentEntries" class="empty">تر اوسه ثبت نشته.</div>
         </div>
+
+        <section class="folder-section">
+          <h3 class="folder-heading">اصلي برخې</h3>
+          <div class="folder-grid">
+            <button class="folder-card" data-goto="books" type="button"><span class="folder-icon">📚</span><strong>کتابونه</strong><small>حسابونه او ثبتونه</small></button>
+            <button class="folder-card" data-goto="team" type="button"><span class="folder-icon">👥</span><strong>ټیم</strong><small>کارکوونکي او رولونه</small></button>
+            <button class="folder-card" data-goto="reports" type="button"><span class="folder-icon">📊</span><strong>راپورونه</strong><small>د راپورونو برخه</small></button>
+            <button class="folder-card" data-goto="settings" type="button"><span class="folder-icon">⚙️</span><strong>تنظیمات</strong><small>حساب او اپلیکیشن</small></button>
+          </div>
+        </section>
       </section>
 
       <section id="booksTab" class="tab-page" hidden>
@@ -70,6 +84,13 @@
         <div class="section-head"><div><h2>د کاروبار ټیم</h2><p class="muted small">د کارکوونکو رولونه وګورئ او تنظیم کړئ.</p></div></div>
         <div id="teamList" class="panel empty">د ټیم معلومات...</div>
         <p class="hint">ټاکل شوی Gmail Owner دی. Owner کولای شي نور غړي Admin یا Staff وټاکي. د کتابونو شریکول او د هر کتاب جلا اجازې په دې نسخه کې لا نه دي فعالې.</p>
+      </section>
+
+      <section id="reportsTab" class="tab-page" hidden>
+        <div class="panel">
+          <h2>راپورونه</h2>
+          <p class="muted">د ټولو کتابونو د داخل، خارج او بیلانس لنډیز په کورپاڼه کې ښکاري. تفصیلي راپورونه به په راتلونکې نسخه کې فعال شي.</p>
+        </div>
       </section>
 
       <section id="settingsTab" class="tab-page" hidden>
@@ -125,6 +146,7 @@
       <div class="dialog-actions"><button value="cancel" class="secondary">بېرته</button><button id="saveRoleBtn" value="default" class="primary">بدلون ساتل</button></div>
     </form>
   </dialog>
+
   <div id="toast" class="toast" role="status"></div>
   <script type="module" src="./app.js"></script>
 </body>
