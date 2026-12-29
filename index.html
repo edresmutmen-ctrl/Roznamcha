@@ -1,222 +1,258 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ps" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Cashbooks</title>
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#ffffff">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>مالي مدیریت - CashBook</title>
+  <script src="https://tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: '#4f46e5',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://googleapis.com');
+    body { font-family: 'Noto Sans Arabic', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
 </head>
-<body>
+<body class="bg-gray-100 text-gray-900 dark:bg-gray-950 dark:text-gray-100 select-none">
 
-  <!-- PIN Lock Overlay -->
-  <div id="pinOverlay">
-    <i class="fa-solid fa-lock" style="font-size: 36px; color: #4f46e5; margin-bottom: 14px;"></i>
-    <h3 style="margin-bottom: 8px;">PIN قلف خلاص کړئ</h3>
-    <input type="password" id="pinInputCheck" class="input-field" style="max-width: 210px; text-align: center; font-size: 22px; letter-spacing: 6px;" maxlength="8" placeholder="••••">
-    <button class="btn-primary" style="max-width: 210px;" onclick="verifyPin()">ننوتل</button>
-  </div>
+<div id="app" class="max-w-md mx-auto min-h-screen bg-white dark:bg-gray-900 shadow-xl relative flex flex-col overflow-x-hidden"></div>
+<div id="modal-root" class="fixed inset-0 bg-black/50 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4"></div>
 
-  <!-- ==========================================
-       VIEW 1: MAIN HOME (YOUR BOOKS)
-       ========================================== -->
-  <div id="mainHomeView">
-    <header class="top-header">
-      <div class="profile-area" onclick="switchTab('settings')">
-        <div class="avatar" id="userAvatar"><i class="fa-solid fa-mobile-screen-button"></i></div>
-        <div class="business-info">
-          <h3><span id="displayName">Tahir insaf</span> <i class="fa-solid fa-chevron-down" style="font-size: 12px; color: #6b7280;"></i></h3>
-          <p id="subProfileText">Tap to switch business</p>
-        </div>
-      </div>
-      <div class="header-actions">
-        <button id="installBtn" class="btn-install">Install</button>
-        <button class="icon-btn" title="Add Team Member" onclick="promptAddMember()"><i class="fa-solid fa-user-plus"></i></button>
-      </div>
-    </header>
+<script>
+(function initPWA() {
+  const manifest = {
+    name: "مالي مدیریت - CashBook",
+    short_name: "CashBook",
+    start_url: ".",
+    display: "standalone",
+    background_color: "#ffffff",
+    theme_color: "#4f46e5",
+    icons: [{
+      src: "data:image/svg+xml;base64," + btoa('<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="100" fill="#4f46e5"/><text x="50%" y="55%" font-size="260" text-anchor="middle" fill="white" font-family="sans-serif" font-weight="bold">₨</text></svg>'),
+      sizes: "512x512",
+      type: "image/svg+xml"
+    }]
+  };
+  const link = document.createElement('link');
+  link.rel = 'manifest';
+  link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+  document.head.appendChild(link);
+})();
 
-    <!-- TAB 1: CASHBOOKS -->
-    <main id="tab-cashbooks" class="view-section active" style="padding: 0;">
-      <div class="sub-header">
-        <h2>Your Books</h2>
-        <div class="filter-icons">
-          <i class="fa-solid fa-bars-staggered" onclick="sortBooks()" title="Sort"></i>
-          <i class="fa-solid fa-magnifying-glass" onclick="toggleSearch()" title="Search"></i>
-        </div>
-      </div>
+const STORAGE_KEY = 'pashto_cashbook_v2';
 
-      <div class="search-bar" id="searchBar">
-        <input type="text" id="searchInput" placeholder="Search books..." oninput="filterBooks()">
-      </div>
+const defaultState = {
+  registered: false,
+  unlocked: false,
+  user: { name: '', email: '', phone: '', pin: '' },
+  settings: {
+    appLock: true,
+    darkTheme: false,
+    aiCoach: true,
+    calcField: true,
+    groupNotif: true,
+    dailyReminder: false,
+    appNotif: true
+  },
+  activeBusinessId: 'b1',
+  businesses: [
+    {
+      id: 'b1',
+      name: 'Tahir insaf',
+      address: 'Surgul, Nangarhar, Nungrahar, 10, 3030',
+      size: '20+',
+      category: 'Financial Services',
+      subcategory: 'Accountant',
+      type: 'Other',
+      phone: '0770000000',
+      email: 'info@business.com',
+      members: [
+        { id: 'm1', name: 'Saifullah', email: 'saifullah36137@gmail.com', role: 'Primary Admin', booksCount: 'All' },
+        { id: 'm2', name: 'Shabaz khan', email: 'shabaz0779890671@gmail.com', role: 'Employee', booksCount: '5 books' }
+      ],
+      books: [
+        {
+          id: 'bk1',
+          name: 'یورو €',
+          currency: '€',
+          updatedAt: '1 hour ago',
+          membersCount: 2,
+          entries: [
+            { id: 'e1', type: 'out', amount: 700, remark: 'شاباز د ایوب جمع', party: 'شاباز خان', category: 'Cash', author: 'You', date: '2026-12-29', time: '4:11 pm' },
+            { id: 'e2', type: 'in', amount: 60420, remark: 'پخوانی بیلانس', party: 'عمومي', category: 'Cash', author: 'You', date: '2026-12-29', time: '10:00 am' }
+          ]
+        },
+        {
+          id: 'bk2',
+          name: 'دالر $',
+          currency: '$',
+          updatedAt: '1 hour ago',
+          membersCount: 2,
+          entries: [
+            { id: 'e3', type: 'in', amount: 5400, remark: 'نغدې پیسې', party: 'احمد', category: 'Cash', author: 'You', date: '2026-12-29', time: '2:30 pm' }
+          ]
+        },
+        {
+          id: 'bk3',
+          name: 'افغانی ؋',
+          currency: '؋',
+          updatedAt: '1 hour ago',
+          membersCount: 2,
+          entries: [
+            { id: 'e4', type: 'in', amount: 1020102, remark: 'د دفتر حساب', party: 'حاجي صاحب', category: 'Cash', author: 'Shabaz khan', date: '2026-12-28', time: '1:15 pm' }
+          ]
+        }
+      ],
+      moveRequests: [
+        { id: 'r1', bookName: 'کابل څانګه', fromBiz: 'Kabul Branch', by: 'Shabaz khan', status: 'pending' }
+      ]
+    }
+  ],
+  route: { screen: 'books', bookId: null, subScreen: null, bizTab: 'basics' },
+  filters: { search: '', type: 'all', date: '' }
+};
 
-      <ul class="book-list" id="bookList"></ul>
+let state = loadState();
 
-      <button class="fab" onclick="openNewBookModal()" title="New Book">
-        <i class="fa-solid fa-wand-magic-sparkles"></i>
-      </button>
-    </main>
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      parsed.unlocked = !parsed.settings?.appLock;
+      parsed.route = { screen: 'books', bookId: null, subScreen: null, bizTab: 'basics' };
+      parsed.filters = { search: '', type: 'all', date: '' };
+      return parsed;
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(defaultState));
+}
 
-    <!-- TAB 2: HELP & REPORTS -->
-    <section id="tab-help" class="view-section">
-      <div class="card-box">
-        <h4>📊 احصایه او PDF راپورونه (Reports)</h4>
-        <select id="reportPeriod" class="input-field">
-          <option value="daily">ورځنی راپور (Daily)</option>
-          <option value="monthly">میاشتنی راپور (Monthly)</option>
-          <option value="yearly">کلنی راپور (Yearly)</option>
-        </select>
-        <button class="btn-primary" onclick="exportPDF()"><i class="fa-solid fa-file-pdf"></i> راپور PDF کړئ او شریک یې کړئ</button>
-      </div>
+function saveState() {
+  const toSave = { ...state, unlocked: false };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+  applyTheme();
+}
 
-      <div class="card-box">
-        <h4>☁️ JSON بیک‌اپ او Restore</h4>
-        <button class="btn-primary" style="background: #147a43;" onclick="downloadBackup()"><i class="fa-solid fa-download"></i> JSON بیک‌اپ ډاونلوډ</button>
-        <input type="file" id="restoreFile" accept=".json" style="margin-top: 12px; font-size: 13px;" onchange="restoreBackup(event)">
-      </div>
-    </section>
+function applyTheme() {
+  if (state.settings.darkTheme) {
+    document.documentElement.classList.add('dark');
+  } else {
+    document.documentElement.classList.remove('dark');
+  }
+}
 
-    <!-- TAB 3: SETTINGS & FIREBASE -->
-    <section id="tab-settings" class="view-section">
-      <div class="card-box">
-        <h4>🔥 ستاسو پخوانی Gmail او Firebase حساب</h4>
-        <p id="firebaseStatusText" style="font-size: 13px; color: #6b7280; margin-bottom: 8px;">خپل پخواني Gmail ته ننوځئ ترڅو ټول کتابونه او حسابونه خوندي وي.</p>
-        <button id="loginBtn" class="btn-primary">Sign in with Google (Gmail)</button>
-      </div>
+function getActiveBiz() {
+  return state.businesses.find(b => b.id === state.activeBusinessId) || state.businesses[0];
+}
 
-      <div class="card-box">
-        <h4>👤 پروفایل او عکس</h4>
-        <input type="text" id="profileNameInput" class="input-field" placeholder="نوم بدل کړئ (لکه: Tahir insaf)">
-        <input type="file" id="profilePhotoInput" accept="image/*" style="font-size: 13px; margin-bottom: 8px;" onchange="updateAvatarPhoto(event)">
-        <button class="btn-primary" onclick="saveProfile()">تغییرات خوندي کړئ</button>
-      </div>
+function getActiveBook() {
+  const biz = getActiveBiz();
+  return biz.books.find(bk => bk.id === state.route.bookId);
+}
 
-      <div class="card-box">
-        <h4>🔒 امنیت (۴–۸ عددي PIN قلف)</h4>
-        <input type="password" id="newPinInput" class="input-field" maxlength="8" placeholder="۴ تر ۸ عددي PIN ولیکئ">
-        <button class="btn-primary" onclick="savePin()">PIN فعال کړئ</button>
-        <button class="btn-primary" style="background: #c53030;" onclick="removePin()">PIN لرې کړئ</button>
-      </div>
+function calcBookTotals(book) {
+  let totalIn = 0, totalOut = 0;
+  book.entries.forEach(e => {
+    if (e.type === 'in') totalIn += Number(e.amount);
+    else totalOut += Number(e.amount);
+  });
+  return { totalIn, totalOut, net: totalIn - totalOut };
+}
 
-      <div class="card-box">
-        <h4>🌐 ژبه (Language)</h4>
-        <select id="langSelect" class="input-field" onchange="changeLanguage(this.value)">
-          <option value="en">English / Mixed</option>
-          <option value="ps">پښتو (Pashto)</option>
-          <option value="fa">دری (Dari)</option>
-        </select>
-      </div>
-    </section>
+function fmt(num) {
+  return Number(num).toLocaleString('en-US');
+}
 
-    <!-- Bottom Navigation -->
-    <nav class="bottom-nav">
-      <div class="nav-tab active" id="nav-cashbooks" onclick="switchTab('cashbooks')">
-        <i class="fa-solid fa-book"></i>
-        <span>Cashbooks</span>
-      </div>
-      <div class="nav-tab" id="nav-help" onclick="switchTab('help')">
-        <i class="fa-regular fa-circle-question"></i>
-        <span>Help</span>
-      </div>
-      <div class="nav-tab" id="nav-settings" onclick="switchTab('settings')">
-        <i class="fa-solid fa-gear"></i>
-        <span>Settings</span>
-      </div>
-    </nav>
-  </div>
+function nav(screen, params = {}) {
+  state.route = { ...state.route, screen, ...params };
+  render();
+  window.scrollTo(0, 0);
+}
 
-  <!-- ==========================================
-       VIEW 2: INSIDE BOOK DESIGN (Exact Screenshot)
-       ========================================== -->
-  <div id="bookDetailView">
-    <!-- Top Bar -->
-    <header class="bd-header">
-      <div class="bd-left">
-        <button class="bd-back" onclick="closeBookDetails()"><i class="fa-solid fa-arrow-left"></i></button>
-        <div class="bd-title" onclick="shareCurrentBook()">
-          <h3 id="detailBookTitle">شمالی سره یورو€</h3>
-          <p>Tap here for Book settin...</p>
-        </div>
-      </div>
-      <div class="bd-actions">
-        <i class="fa-solid fa-user-plus" onclick="shareCurrentBook()" title="Add Member"></i>
-        <span class="pdf-box-icon" onclick="exportPDF()">PDF</span>
-        <div class="dot-menu-wrap" onclick="shareCurrentBook()">
-          <i class="fa-solid fa-ellipsis-vertical"></i>
-          <span class="red-dot"></span>
-        </div>
-      </div>
-    </header>
+function openModal(html) {
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `<div class="bg-white dark:bg-gray-800 w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto">${html}</div>`;
+  root.classList.remove('hidden');
+  root.classList.add('flex');
+}
 
-    <!-- Search Bar -->
-    <div class="bd-search-row">
-      <i class="fa-solid fa-magnifying-glass"></i>
-      <input type="text" id="txSearchInput" placeholder="Search by remark or amount" oninput="filterTransactions()">
+function closeModal() {
+  const root = document.getElementById('modal-root');
+  root.classList.add('hidden');
+  root.classList.remove('flex');
+  root.innerHTML = '';
+}
+
+function renderAuth() {
+  if (!state.registered) {
+    return `
+      <div class="flex-1 flex flex-col justify-center p-6">
+        <div class="w-16 h-16 bg-indigo-600 text-white rounded-2xl flex items-center justify-center text-3xl font-bold mb-6 shadow-lg">₨</div>
+        <h1 class="text-2xl font-bold mb-1">مالي مدیریت ته ښه راغلاست</h1>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">یو ځل خپل حساب جوړ کړئ، وروسته به یوازې په قلف (PIN) خلاصېږي.</p>
+        
+        <form onsubmit="handleRegister(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium mb-1">ستاسو نوم</label>
+            <input id="reg-name" required type="text" placeholder="د بېلګې په توګه: سیف الله" class="w-full p-3 rounded-xl border dark:border-gray-700 dark:bg-gray-800 focus:outline-none focus:border-indigo-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">ایمېل (Gmail)</label>
+            <input id="reg-email" required type="email" dir="ltr" placeholder="example@gmail.com" class="w-full p-3 rounded-xl border dark:border-gray-700 dark:bg-gray-800 focus:outline-none focus:border-indigo-600 text-left" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">۴ عددي قلف (PIN) وټاکئ</label>
+            <input id="reg-pin" required type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="****" class="w-full p-3 rounded-xl border dark:border-gray-700 dark:bg-gray-800 focus:outline-none focus:border-indigo-600 text-center text-xl tracking-widest" />
+          </div>
+          <button type="submit" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition">حساب جوړول او ننوتل</button>
+        </form>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="flex-1 flex flex-col justify-center items-center p-6 text-center">
+      <div class="w-16 h-16 bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 rounded-full flex items-center justify-center text-2xl mb-4">🔒</div>
+      <h2 class="text-xl font-bold mb-1">ښه راغلاست، ${state.user.name}</h2>
+      <p class="text-xs text-gray-500 mb-6" dir="ltr">${state.user.email}</p>
+      
+      <p class="text-sm font-medium mb-3">د خلاصولو لپاره خپل ۴ عددي قلف (PIN) ولیکئ</p>
+      <input id="login-pin" type="password" inputmode="numeric" maxlength="4" oninput="checkPinInput(this.value)" placeholder="••••" autofocus class="w-48 p-3 rounded-xl border-2 border-indigo-500 dark:bg-gray-800 text-center text-2xl tracking-[0.5em] focus:outline-none mb-3" />
+      <p id="pin-error" class="text-xs text-red-500 h-4 mb-4"></p>
+      
+      <button onclick="unlockApp()" class="w-48 py-3 bg-indigo-600 text-white font-bold rounded-xl shadow">خلاصول</button>
     </div>
+  `;
+}
 
-    <!-- Filter Chips -->
-    <div class="bd-filters">
-      <button class="chip-icon-btn" onclick="toggleEntryTypeFilter()"><i class="fa-solid fa-sliders"></i></button>
-      <button class="chip-btn" onclick="filterByDatePrompt()"><i class="fa-regular fa-calendar"></i> <span id="dateFilterLabel">Select Date</span> <i class="fa-solid fa-caret-down"></i></button>
-      <button class="chip-btn" onclick="toggleEntryTypeFilter()"><span id="entryTypeLabel">Entry Type</span> <i class="fa-solid fa-caret-down"></i></button>
-    </div>
+function handleRegister(e) {
+  e.preventDefault();
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pin = document.getElementById('reg-pin').value.trim();
+  if (pin.length !== 4) return;
+  state.user = { name, email, phone: '', pin };
+  state.businesses[0].members[0].name = name;
+  state.businesses[0].members[0].email = email;
+  state.registered = true;
+  state.unlocked = true;
+  saveState();
+  state.unlocked = true;
+  render();
+}
 
-    <!-- Net Balance Summary Card -->
-    <div class="bd-summary-card">
-      <div class="bd-net-row">
-        <span>Net Balance</span>
-        <span id="detailNetBalance">80,872</span>
-      </div>
-      <div class="bd-sub-row">
-        <span>Total In (+)</span>
-        <span id="detailTotalIn" style="color: #108956;">4,074,965</span>
-      </div>
-      <div class="bd-sub-row">
-        <span>Total Out (-)</span>
-        <span id="detailTotalOut" style="color: #d94336;">3,994,093</span>
-      </div>
-      <div class="bd-card-footer">
-        <button class="bd-footer-btn reports" onclick="exportPDF()">View reports <i class="fa-solid fa-chevron-right" style="font-size: 11px;"></i></button>
-        <button class="bd-footer-btn coach" onclick="showCoachInsight()"><i class="fa-solid fa-wand-magic-sparkles"></i> Ask coach</button>
-      </div>
-    </div>
-
-    <!-- Entries Counter & Date Divider -->
-    <div class="bd-count-label" id="entriesCountText">Showing 2 entries</div>
-    <div class="bd-date-heading" id="currentDateDivider">28 December 2026</div>
-
-    <!-- Transactions List -->
-    <div id="transactionsList"></div>
-
-    <!-- Center Floating Mic & Bottom Cash In / Cash Out Buttons -->
-    <button class="center-mic-btn" onclick="voiceEntry()" title="Voice Entry"><i class="fa-solid fa-microphone"></i></button>
-    <div class="bd-bottom-bar">
-      <button class="btn-in-solid" onclick="openEntryModal('in')">+ Cash In</button>
-      <button class="btn-out-solid" onclick="openEntryModal('out')">- Cash Out</button>
-    </div>
-  </div>
-
-  <!-- Modal for Adding Cash In / Cash Out -->
-  <div class="modal-backdrop" id="entryModal">
-    <div class="modal-card">
-      <h3 id="entryModalTitle" style="margin-bottom: 12px;">+ Cash In</h3>
-      <label style="font-size: 13px;">مبلغ (Amount):</label>
-      <input type="number" id="entryAmount" class="input-field" placeholder="مثلاً: 41950">
-      <label style="font-size: 13px;">تفصیل (Remark):</label>
-      <input type="text" id="entryRemark" class="input-field" placeholder="مثلاً: کمیشن €41950">
-      <label style="font-size: 13px;">طریقه (Mode):</label>
-      <select id="entryMode" class="input-field">
-        <option value="Cash">Cash</option>
-        <option value="Online">Online</option>
-      </select>
-      <div style="display: flex; gap: 10px; margin-top: 10px;">
-        <button class="btn-primary" style="background: #6b7280;" onclick="closeEntryModal()">لغوه</button>
-        <button class="btn-primary" id="saveEntryBtn" onclick="saveTransaction()">ثبت کړئ</button>
-      </div>
-    </div>
-  </div>
-
-  <script type="module" src="app.js"></script>
-</body>
-</html>
