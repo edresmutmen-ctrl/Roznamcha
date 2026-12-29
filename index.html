@@ -1,153 +1,44 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ps" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#6d28d9">
-  <meta name="description" content="Roz namcha - آنلاین حساب کتاب">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./style.css">
-  <title>Roz namcha</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>زما مالي مدیریت</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1e3a8a">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div><div class="eyebrow">ستاسو د کاروبار حساب</div><h1>روزنامچه</h1></div>
-      <button id="accountBtn" class="icon-btn" title="حساب" aria-label="حساب">👤</button>
-    </header>
 
-    <section id="loginPanel" class="panel login-panel">
-      <div class="brand-mark">ر</div>
-      <h2>روزنامچې ته ښه راغلاست</h2>
-      <p class="muted">د خپل Gmail له لارې داخل شئ. ټاکل شوی Gmail به د اپلیکیشن اصلي مالک وي.</p>
-      <button id="googleLogin" class="primary wide">د Google له لارې ننوتل</button>
-      <p id="loginStatus" class="status" role="status"></p>
-    </section>
+  <header>
+    <h3>مالي مدیریت</h3>
+    <div>
+      <button id="installBtn" class="btn btn-install">اپلیکیشن نصب کړئ</button>
+      <button id="loginBtn" class="btn">ننوتل (Gmail)</button>
+    </div>
+  </header>
 
-    <main id="mainApp" hidden>
-      <section id="homeTab" class="tab-page">
-        <div class="welcome"><div><div class="muted small">ښه راغلاست</div><h2 id="welcomeName">کارن</h2></div><span id="rolePill" class="pill">STAFF</span></div>
+  <div class="container">
+    <div id="userSection" class="card" style="display:none;">
+      <p>ښه راغلاست: <strong id="userName">کاروونکی</strong></p>
+      <small id="userEmail"></small>
+    </div>
 
-        <div class="summary-grid">
-          <article class="summary-card"><span>ټول داخل</span><strong id="sumIn">0</strong></article>
-          <article class="summary-card"><span>ټول خارج</span><strong id="sumOut">0</strong></article>
-          <article class="summary-card balance"><span>خالص بیلانس</span><strong id="netBalance">0</strong></article>
-        </div>
+    <div class="card">
+      <h4>د سیستم برخې</h4>
+      <div class="nav-grid">
+        <div class="nav-item" onclick="openSection('books')">📚 کتابونه او ټیم ورک</div>
+        <div class="nav-item" onclick="openSection('reports')">📊 احصایه او PDF چاپ</div>
+        <div class="nav-item" onclick="openSection('backup')">☁️ JSON بیک‌اپ او Restore</div>
+        <div class="nav-item" onclick="openSection('settings')">⚙️ پروفایل او PIN قلف</div>
+      </div>
+    </div>
 
-        <div class="home-actions">
-          <button id="homeCashInBtn" class="home-action home-in" type="button">
-            <span class="home-action-icon">＋</span><span>Cash In</span><small>پیسې داخلول</small>
-          </button>
-          <button id="homeCashOutBtn" class="home-action home-out" type="button">
-            <span class="home-action-icon">－</span><span>Cash Out</span><small>پیسې ایستل</small>
-          </button>
-        </div>
-
-        <div class="panel">
-          <div class="section-head"><h3>وروستي ثبتونه</h3><button class="text-btn" data-goto="books">کتابونه</button></div>
-          <div id="recentEntries" class="empty">تر اوسه ثبت نشته.</div>
-        </div>
-
-        <section class="folder-section">
-          <h3 class="folder-heading">اصلي برخې</h3>
-          <div class="folder-grid">
-            <button class="folder-card" data-goto="books" type="button"><span class="folder-icon">📚</span><strong>کتابونه</strong><small>حسابونه او ثبتونه</small></button>
-            <button class="folder-card" data-goto="team" type="button"><span class="folder-icon">👥</span><strong>ټیم</strong><small>کارکوونکي او رولونه</small></button>
-            <button class="folder-card" data-goto="reports" type="button"><span class="folder-icon">📊</span><strong>راپورونه</strong><small>د راپورونو برخه</small></button>
-            <button class="folder-card" data-goto="settings" type="button"><span class="folder-icon">⚙️</span><strong>تنظیمات</strong><small>حساب او اپلیکیشن</small></button>
-          </div>
-        </section>
-      </section>
-
-      <section id="booksTab" class="tab-page" hidden>
-        <div class="section-head"><div><h2>زما کتابونه</h2><p class="muted small">هر کتاب خپل جلا حساب لري.</p></div><button id="addBookBtn" class="primary">＋ نوی کتاب</button></div>
-        <div id="booksList" class="book-list empty">کتابونه نشته.</div>
-        <div id="bookDetail" hidden>
-          <div class="section-head"><button id="backBooks" class="text-btn">← کتابونه</button><span id="bookRole" class="pill"></span></div>
-          <div class="panel">
-            <div class="section-head"><div><h2 id="bookTitle"></h2><div class="muted small" id="bookCurrency"></div></div><button id="bookMenuBtn" class="icon-btn">⋯</button></div>
-            <div class="summary-grid">
-              <article class="summary-card"><span>داخل</span><strong id="bookIn">0</strong></article>
-              <article class="summary-card"><span>خارج</span><strong id="bookOut">0</strong></article>
-              <article class="summary-card balance"><span>بیلانس</span><strong id="bookBalance">0</strong></article>
-            </div>
-            <div class="action-row"><button id="cashInBtn" class="positive">＋ Cash In</button><button id="cashOutBtn" class="negative">－ Cash Out</button></div>
-          </div>
-          <div class="panel">
-            <div class="section-head"><h3>ثبتونه</h3><input id="entrySearch" class="search" placeholder="لټون د نوم یا اندازې له مخې"></div>
-            <div id="entriesList" class="entry-list empty">ثبت نشته.</div>
-          </div>
-        </div>
-      </section>
-
-      <section id="teamTab" class="tab-page" hidden>
-        <div class="section-head"><div><h2>د کاروبار ټیم</h2><p class="muted small">د کارکوونکو رولونه وګورئ او تنظیم کړئ.</p></div></div>
-        <div id="teamList" class="panel empty">د ټیم معلومات...</div>
-        <p class="hint">ټاکل شوی Gmail Owner دی. Owner کولای شي نور غړي Admin یا Staff وټاکي. د کتابونو شریکول او د هر کتاب جلا اجازې په دې نسخه کې لا نه دي فعالې.</p>
-      </section>
-
-      <section id="reportsTab" class="tab-page" hidden>
-        <div class="panel">
-          <h2>راپورونه</h2>
-          <p class="muted">د ټولو کتابونو د داخل، خارج او بیلانس لنډیز په کورپاڼه کې ښکاري. تفصیلي راپورونه به په راتلونکې نسخه کې فعال شي.</p>
-        </div>
-      </section>
-
-      <section id="settingsTab" class="tab-page" hidden>
-        <div class="panel">
-          <h2>تنظیمات</h2>
-          <div class="setting-row"><span>کارن</span><strong id="settingsEmail">—</strong></div>
-          <div class="setting-row"><span>رول</span><strong id="settingsRole">—</strong></div>
-          <button id="logoutBtn" class="danger wide">له حسابه وتل</button>
-        </div>
-      </section>
-    </main>
+    <div id="dynamicContent" class="card">
+      <p>مهرباني وکړئ د کار پیلولو لپاره خپل پخواني Gmail حساب ته ننوځئ.</p>
+    </div>
   </div>
 
-  <dialog id="bookDialog">
-    <form method="dialog" id="bookForm">
-      <h3>نوی کتاب</h3>
-      <label>د کتاب نوم<input id="newBookName" required maxlength="60" placeholder="مثلاً: اصلي صندوق"></label>
-      <label>اسعار<select id="newBookCurrency"><option>AFN</option><option>USD</option><option>EUR</option><option>PKR</option><option>TRY</option><option>IRR</option></select></label>
-      <div class="dialog-actions"><button value="cancel" class="secondary">بېرته</button><button id="saveBookBtn" value="default" class="primary">ساتل</button></div>
-    </form>
-  </dialog>
-
-  <dialog id="entryDialog">
-    <form method="dialog" id="entryForm">
-      <h3 id="entryDialogTitle">نوی ثبت</h3>
-      <label>اندازه<input id="entryAmount" type="number" min="0.01" step="0.01" required></label>
-      <label>تشریح<input id="entryRemark" maxlength="160" placeholder="د معاملې تفصیل"></label>
-      <label>نېټه<input id="entryDate" type="date" required></label>
-      <div class="dialog-actions"><button value="cancel" class="secondary">بېرته</button><button id="saveEntryBtn" value="default" class="primary">ثبتول</button></div>
-    </form>
-  </dialog>
-
-  <dialog id="editDialog">
-    <form method="dialog" id="editForm">
-      <h3>د ثبت اختیارونه</h3>
-      <div id="editEntryInfo" class="muted"></div>
-      <div class="dialog-actions wrap">
-        <button id="editEntryBtn" value="default" class="secondary">سمول</button>
-        <button id="toggleEntryTypeBtn" value="default" class="secondary">In/Out بدلول</button>
-        <button id="copyEntryBtn" value="default" class="secondary">کاپي</button>
-        <button id="shareEntryBtn" value="default" class="secondary">WhatsApp شریکول</button>
-        <button id="deleteEntryBtn" value="default" class="danger">حذف</button>
-      </div>
-      <div class="dialog-actions"><button value="cancel" class="primary">بندول</button></div>
-    </form>
-  </dialog>
-
-  <dialog id="teamDialog">
-    <form method="dialog" id="teamForm">
-      <h3>د ټیم غړي رول</h3>
-      <p id="teamMemberName"></p>
-      <label>رول<select id="teamRole"><option value="staff">Staff – کارکوونکی</option><option value="admin">Admin – مدیر</option></select></label>
-      <div class="dialog-actions"><button value="cancel" class="secondary">بېرته</button><button id="saveRoleBtn" value="default" class="primary">بدلون ساتل</button></div>
-    </form>
-  </dialog>
-
-  <div id="toast" class="toast" role="status"></div>
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
