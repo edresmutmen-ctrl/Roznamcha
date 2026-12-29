@@ -49,7 +49,11 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-await setPersistence(auth, browserLocalPersistence);
+try {
+  await setPersistence(auth, browserLocalPersistence);
+} catch (error) {
+  console.warn("Login persistence:", error);
+}
 
 const OWNER_EMAIL = "saifullahsafi788@gmail.com";
 
