@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "roznamcha-v6";
+const CACHE_NAME = "roznamcha-v7";
 const APP_PREFIX = "roznamcha-";
 
 const ASSETS = [
