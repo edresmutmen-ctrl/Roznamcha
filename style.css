@@ -630,3 +630,6 @@ hr {
     font-size: 25px;
   }
 }
+.hidden {
+  display: none !important;
+}
