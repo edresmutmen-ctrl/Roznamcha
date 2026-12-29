@@ -677,7 +677,9 @@
 </div>
 
 <div id="globalMessage" class="global-message" aria-live="polite"></div>
-
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js"
+onload="document.getElementById('authMessage').textContent='د اپلیکیشن کوډ اجرا شو'"
+onerror="document.getElementById('authMessage').textContent='د اپلیکیشن کوډ په اجرا کې تېروتنه ده'">
+</script>
 </body>
 </html>
