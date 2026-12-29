@@ -1,41 +1,219 @@
 <!DOCTYPE html>
-<html lang="ps" dir="rtl">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>زما مالي مدیریت</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Cashbooks</title>
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#1e3a8a">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <header>
-    <h3>مالي مدیریت</h3>
-    <div>
-      <button id="installBtn" class="btn btn-install">اپلیکیشن نصب کړئ</button>
-      <button id="loginBtn" class="btn">ننوتل (Gmail)</button>
-    </div>
-  </header>
+  <!-- PIN Lock Overlay -->
+  <div id="pinOverlay">
+    <i class="fa-solid fa-lock" style="font-size: 36px; color: #4f46e5; margin-bottom: 14px;"></i>
+    <h3 style="margin-bottom: 8px;">PIN قلف خلاص کړئ</h3>
+    <input type="password" id="pinInputCheck" class="input-field" style="max-width: 210px; text-align: center; font-size: 22px; letter-spacing: 6px;" maxlength="8" placeholder="••••">
+    <button class="btn-primary" style="max-width: 210px;" onclick="verifyPin()">ننوتل</button>
+  </div>
 
-  <div class="container">
-    <div id="userSection" class="card" style="display:none;">
-      <p>ښه راغلاست: <strong id="userName">کاروونکی</strong></p>
-      <small id="userEmail"></small>
+  <!-- ==========================================
+       VIEW 1: MAIN HOME (YOUR BOOKS)
+       ========================================== -->
+  <div id="mainHomeView">
+    <header class="top-header">
+      <div class="profile-area" onclick="switchTab('settings')">
+        <div class="avatar" id="userAvatar"><i class="fa-solid fa-mobile-screen-button"></i></div>
+        <div class="business-info">
+          <h3><span id="displayName">Tahir insaf</span> <i class="fa-solid fa-chevron-down" style="font-size: 12px; color: #6b7280;"></i></h3>
+          <p id="subProfileText">Tap to switch business</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="installBtn" class="btn-install">Install</button>
+        <button class="icon-btn" title="Add Team Member" onclick="promptAddMember()"><i class="fa-solid fa-user-plus"></i></button>
+      </div>
+    </header>
+
+    <!-- TAB 1: CASHBOOKS -->
+    <main id="tab-cashbooks" class="view-section active" style="padding: 0;">
+      <div class="sub-header">
+        <h2>Your Books</h2>
+        <div class="filter-icons">
+          <i class="fa-solid fa-bars-staggered" onclick="sortBooks()" title="Sort"></i>
+          <i class="fa-solid fa-magnifying-glass" onclick="toggleSearch()" title="Search"></i>
+        </div>
+      </div>
+
+      <div class="search-bar" id="searchBar">
+        <input type="text" id="searchInput" placeholder="Search books..." oninput="filterBooks()">
+      </div>
+
+      <ul class="book-list" id="bookList"></ul>
+
+      <button class="fab" onclick="openNewBookModal()" title="New Book">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+      </button>
+    </main>
+
+    <!-- TAB 2: HELP & REPORTS -->
+    <section id="tab-help" class="view-section">
+      <div class="card-box">
+        <h4>📊 احصایه او PDF راپورونه (Reports)</h4>
+        <select id="reportPeriod" class="input-field">
+          <option value="daily">ورځنی راپور (Daily)</option>
+          <option value="monthly">میاشتنی راپور (Monthly)</option>
+          <option value="yearly">کلنی راپور (Yearly)</option>
+        </select>
+        <button class="btn-primary" onclick="exportPDF()"><i class="fa-solid fa-file-pdf"></i> راپور PDF کړئ او شریک یې کړئ</button>
+      </div>
+
+      <div class="card-box">
+        <h4>☁️ JSON بیک‌اپ او Restore</h4>
+        <button class="btn-primary" style="background: #147a43;" onclick="downloadBackup()"><i class="fa-solid fa-download"></i> JSON بیک‌اپ ډاونلوډ</button>
+        <input type="file" id="restoreFile" accept=".json" style="margin-top: 12px; font-size: 13px;" onchange="restoreBackup(event)">
+      </div>
+    </section>
+
+    <!-- TAB 3: SETTINGS & FIREBASE -->
+    <section id="tab-settings" class="view-section">
+      <div class="card-box">
+        <h4>🔥 ستاسو پخوانی Gmail او Firebase حساب</h4>
+        <p id="firebaseStatusText" style="font-size: 13px; color: #6b7280; margin-bottom: 8px;">خپل پخواني Gmail ته ننوځئ ترڅو ټول کتابونه او حسابونه خوندي وي.</p>
+        <button id="loginBtn" class="btn-primary">Sign in with Google (Gmail)</button>
+      </div>
+
+      <div class="card-box">
+        <h4>👤 پروفایل او عکس</h4>
+        <input type="text" id="profileNameInput" class="input-field" placeholder="نوم بدل کړئ (لکه: Tahir insaf)">
+        <input type="file" id="profilePhotoInput" accept="image/*" style="font-size: 13px; margin-bottom: 8px;" onchange="updateAvatarPhoto(event)">
+        <button class="btn-primary" onclick="saveProfile()">تغییرات خوندي کړئ</button>
+      </div>
+
+      <div class="card-box">
+        <h4>🔒 امنیت (۴–۸ عددي PIN قلف)</h4>
+        <input type="password" id="newPinInput" class="input-field" maxlength="8" placeholder="۴ تر ۸ عددي PIN ولیکئ">
+        <button class="btn-primary" onclick="savePin()">PIN فعال کړئ</button>
+        <button class="btn-primary" style="background: #c53030;" onclick="removePin()">PIN لرې کړئ</button>
+      </div>
+
+      <div class="card-box">
+        <h4>🌐 ژبه (Language)</h4>
+        <select id="langSelect" class="input-field" onchange="changeLanguage(this.value)">
+          <option value="en">English / Mixed</option>
+          <option value="ps">پښتو (Pashto)</option>
+          <option value="fa">دری (Dari)</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <div class="nav-tab active" id="nav-cashbooks" onclick="switchTab('cashbooks')">
+        <i class="fa-solid fa-book"></i>
+        <span>Cashbooks</span>
+      </div>
+      <div class="nav-tab" id="nav-help" onclick="switchTab('help')">
+        <i class="fa-regular fa-circle-question"></i>
+        <span>Help</span>
+      </div>
+      <div class="nav-tab" id="nav-settings" onclick="switchTab('settings')">
+        <i class="fa-solid fa-gear"></i>
+        <span>Settings</span>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ==========================================
+       VIEW 2: INSIDE BOOK DESIGN (Exact Screenshot)
+       ========================================== -->
+  <div id="bookDetailView">
+    <!-- Top Bar -->
+    <header class="bd-header">
+      <div class="bd-left">
+        <button class="bd-back" onclick="closeBookDetails()"><i class="fa-solid fa-arrow-left"></i></button>
+        <div class="bd-title" onclick="shareCurrentBook()">
+          <h3 id="detailBookTitle">شمالی سره یورو€</h3>
+          <p>Tap here for Book settin...</p>
+        </div>
+      </div>
+      <div class="bd-actions">
+        <i class="fa-solid fa-user-plus" onclick="shareCurrentBook()" title="Add Member"></i>
+        <span class="pdf-box-icon" onclick="exportPDF()">PDF</span>
+        <div class="dot-menu-wrap" onclick="shareCurrentBook()">
+          <i class="fa-solid fa-ellipsis-vertical"></i>
+          <span class="red-dot"></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Search Bar -->
+    <div class="bd-search-row">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" id="txSearchInput" placeholder="Search by remark or amount" oninput="filterTransactions()">
     </div>
 
-    <div class="card">
-      <h4>د سیستم برخې</h4>
-      <div class="nav-grid">
-        <div class="nav-item" onclick="openSection('books')">📚 کتابونه او ټیم ورک</div>
-        <div class="nav-item" onclick="openSection('reports')">📊 احصایه او PDF چاپ</div>
-        <div class="nav-item" onclick="openSection('backup')">☁️ JSON بیک‌اپ او Restore</div>
-        <div class="nav-item" onclick="openSection('settings')">⚙️ پروفایل او PIN قلف</div>
+    <!-- Filter Chips -->
+    <div class="bd-filters">
+      <button class="chip-icon-btn" onclick="toggleEntryTypeFilter()"><i class="fa-solid fa-sliders"></i></button>
+      <button class="chip-btn" onclick="filterByDatePrompt()"><i class="fa-regular fa-calendar"></i> <span id="dateFilterLabel">Select Date</span> <i class="fa-solid fa-caret-down"></i></button>
+      <button class="chip-btn" onclick="toggleEntryTypeFilter()"><span id="entryTypeLabel">Entry Type</span> <i class="fa-solid fa-caret-down"></i></button>
+    </div>
+
+    <!-- Net Balance Summary Card -->
+    <div class="bd-summary-card">
+      <div class="bd-net-row">
+        <span>Net Balance</span>
+        <span id="detailNetBalance">80,872</span>
+      </div>
+      <div class="bd-sub-row">
+        <span>Total In (+)</span>
+        <span id="detailTotalIn" style="color: #108956;">4,074,965</span>
+      </div>
+      <div class="bd-sub-row">
+        <span>Total Out (-)</span>
+        <span id="detailTotalOut" style="color: #d94336;">3,994,093</span>
+      </div>
+      <div class="bd-card-footer">
+        <button class="bd-footer-btn reports" onclick="exportPDF()">View reports <i class="fa-solid fa-chevron-right" style="font-size: 11px;"></i></button>
+        <button class="bd-footer-btn coach" onclick="showCoachInsight()"><i class="fa-solid fa-wand-magic-sparkles"></i> Ask coach</button>
       </div>
     </div>
 
-    <div id="dynamicContent" class="card">
-      <p>مهرباني وکړئ د کار پیلولو لپاره خپل پخواني Gmail حساب ته ننوځئ.</p>
+    <!-- Entries Counter & Date Divider -->
+    <div class="bd-count-label" id="entriesCountText">Showing 2 entries</div>
+    <div class="bd-date-heading" id="currentDateDivider">28 December 2026</div>
+
+    <!-- Transactions List -->
+    <div id="transactionsList"></div>
+
+    <!-- Center Floating Mic & Bottom Cash In / Cash Out Buttons -->
+    <button class="center-mic-btn" onclick="voiceEntry()" title="Voice Entry"><i class="fa-solid fa-microphone"></i></button>
+    <div class="bd-bottom-bar">
+      <button class="btn-in-solid" onclick="openEntryModal('in')">+ Cash In</button>
+      <button class="btn-out-solid" onclick="openEntryModal('out')">- Cash Out</button>
+    </div>
+  </div>
+
+  <!-- Modal for Adding Cash In / Cash Out -->
+  <div class="modal-backdrop" id="entryModal">
+    <div class="modal-card">
+      <h3 id="entryModalTitle" style="margin-bottom: 12px;">+ Cash In</h3>
+      <label style="font-size: 13px;">مبلغ (Amount):</label>
+      <input type="number" id="entryAmount" class="input-field" placeholder="مثلاً: 41950">
+      <label style="font-size: 13px;">تفصیل (Remark):</label>
+      <input type="text" id="entryRemark" class="input-field" placeholder="مثلاً: کمیشن €41950">
+      <label style="font-size: 13px;">طریقه (Mode):</label>
+      <select id="entryMode" class="input-field">
+        <option value="Cash">Cash</option>
+        <option value="Online">Online</option>
+      </select>
+      <div style="display: flex; gap: 10px; margin-top: 10px;">
+        <button class="btn-primary" style="background: #6b7280;" onclick="closeEntryModal()">لغوه</button>
+        <button class="btn-primary" id="saveEntryBtn" onclick="saveTransaction()">ثبت کړئ</button>
+      </div>
     </div>
   </div>
 
