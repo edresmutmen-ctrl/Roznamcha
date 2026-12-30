@@ -1,40 +1,8 @@
-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, addDoc, collection, query, where, getDocs, updateDoc, deleteDoc, runTransaction, serverTimestamp, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-import {
-  getAuth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  GoogleAuthProvider,
-  signInWithPopup,
-  onAuthStateChanged,
-  signOut,
-  sendPasswordResetEmail,
-  setPersistence,
-  browserLocalPersistence
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-
-import {
-  getFirestore,
-  doc,
-  getDoc,
-  setDoc,
-  addDoc,
-  collection,
-  query,
-  where,
-  getDocs,
-  updateDoc,
-  deleteDoc,
-  serverTimestamp,
-  writeBatch
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-
-// =====================================
-// FIREBASE CONFIG
-// =====================================
-
+/* Roz namcha Firebase project: roznmcha */
 const firebaseConfig = {
   apiKey: "AIzaSyDedKyx17GlL1B1bOPDXp1GYZFknxRALaU",
   authDomain: "roznmcha.firebaseapp.com",
@@ -45,880 +13,238 @@ const firebaseConfig = {
   measurementId: "G-5DNHK9FZT8"
 };
 
+const OWNER_EMAIL = "Saifullahsafi788@gmail.com";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-
-try {
-  await setPersistence(auth, browserLocalPersistence);
-} catch (error) {
-  console.warn("Login persistence:", error);
-}
-
-const OWNER_EMAIL = "saifullahsafi788@gmail.com";
-
-let currentUser = null;
-let currentProfile = null;
-let currentBook = null;
-let books = [];
-let transactions = [];
-let activeFilter = "all";
-
-
-// =====================================
-// HTML ELEMENTS
-// =====================================
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: "select_account" });
 
 const $ = id => document.getElementById(id);
+let currentUser = null, profile = null, activeBook = null, activeEntries = [], editingEntry = null, selectedMember = null;
+const fmt = n => new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(Number(n||0));
+const today = () => {
+  const d = new Date();
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0,10);
+};
+function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
+function showLogin(msg=""){ $("loginPanel").hidden=false;$("mainApp").hidden=true;$("loginStatus").textContent=msg }
+function showApp(){ $("loginPanel").hidden=true;$("mainApp").hidden=false }
+function isOwner(){return profile?.role==="owner"}
+function isAdmin(){return profile?.role==="admin"||isOwner()}
+function can(permission){return isAdmin() || profile?.permissions?.[activeBook?.id]?.[permission]===true}
+function switchTab(name){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));document.querySelectorAll(".tab-page").forEach(p=>p.hidden=p.id!==name+"Tab");if(name==="books")loadBooks();if(name==="team")loadTeam()}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.goto)));
 
-function showMessage(id, message, error = false) {
-  const el = $(id);
-  if (!el) return;
+$("googleLogin").addEventListener("click",async()=>{
+  $("googleLogin").disabled=true;$("loginStatus").textContent="مهرباني وکړئ، انتظار وکړئ...";
+  try{await signInWithPopup(auth,provider)}catch(e){showLogin("ننوتل ناکام شول: "+(e.code||e.message))}finally{$("googleLogin").disabled=false}
+});
 
-  el.textContent = message;
-  el.style.color = error ? "#dc3545" : "#159957";
-}
+/* Fixed owner account: only this Gmail can bootstrap the owner record. */
+async function ensureProfile(user){
+  if(!user.email) throw new Error("د Google حساب ایمیل ونه موندل شو.");
+  const userRef=doc(db,"users",user.uid);
+  const ownerRef=doc(db,"system","owner");
+  await runTransaction(db,async tx=>{
+    const existing=await tx.get(userRef);
+    const owner=await tx.get(ownerRef);
+    if(existing.exists()) return;
 
-function showView(id) {
-  document.querySelectorAll(".page-view").forEach(el => {
-    el.classList.add("hidden");
+    const data={
+      uid:user.uid,
+      email:user.email,
+      name:user.displayName||user.email,
+      photoURL:user.photoURL||"",
+      createdAt:serverTimestamp(),
+      active:true
+    };
+
+    if(!owner.exists()){
+      if(user.email.toLowerCase()!==OWNER_EMAIL.toLowerCase()){
+        throw new Error("لومړی باید د اصلي مالک Gmail داخل شي.");
+      }
+      tx.set(ownerRef,{uid:user.uid,email:user.email,createdAt:serverTimestamp()});
+      tx.set(userRef,{...data,role:"owner"});
+    }else if(owner.data().uid===user.uid){
+      tx.set(userRef,{...data,role:"owner"});
+    }else{
+      tx.set(userRef,{...data,role:"staff",permissions:{}});
+    }
   });
 
-  $(id)?.classList.remove("hidden");
-
-  document.querySelectorAll(".nav-btn").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.page === id);
-  });
+  const snap=await getDoc(userRef);
+  if(!snap.exists()) throw new Error("د کارن پروفایل جوړ نه شو.");
+  profile={id:user.uid,...snap.data()};
+  if(profile.active===false) throw new Error("ستاسو حساب د مدیر له خوا غیرفعال شوی دی.");
 }
 
-function openModal(id) {
-  $(id)?.classList.remove("hidden");
+onAuthStateChanged(auth,async user=>{
+  if(!user){currentUser=null;profile=null;showLogin();return}
+  currentUser=user;
+  try{await ensureProfile(user);showApp();renderProfile();await loadHome();}
+  catch(e){showLogin(e.message||"د حساب د چمتو کولو ستونزه.");}
+});
+function renderProfile(){
+  $("welcomeName").textContent=profile.name||currentUser.email;
+  $("rolePill").textContent=(profile.role||"staff").toUpperCase();
+  $("settingsEmail").textContent=currentUser.email;
+  $("settingsRole").textContent=(profile.role||"staff").toUpperCase();
 }
 
-function closeModal(id) {
-  $(id)?.classList.add("hidden");
+async function getMyBooks(){
+  const q=query(collection(db,"books"),where("memberUids","array-contains",currentUser.uid));
+  const s=await getDocs(q);return s.docs.map(d=>({id:d.id,...d.data()}));
 }
-
-function formatMoney(amount, currency = "AFN") {
-  return Number(amount || 0).toLocaleString("en-US") + " " + currency;
-}
-
-
-// =====================================
-// AUTHENTICATION
-// =====================================
-
-async function ensureUserProfile(user) {
-  const userRef = doc(db, "users", user.uid);
-  const userSnap = await getDoc(userRef);
-
-  if (userSnap.exists()) {
-    currentProfile = userSnap.data();
-    return currentProfile;
-  }
-
-  const ownerRef = doc(db, "system", "owner");
-  const ownerSnap = await getDoc(ownerRef);
-
-  const isFirstOwner = user.email?.toLowerCase() === OWNER_EMAIL;
-
-  let role = "staff";
-
-  if (!ownerSnap.exists() && isFirstOwner) {
-    role = "owner";
-  } else if (ownerSnap.exists() && ownerSnap.data().uid === user.uid) {
-    role = "owner";
-  }
-
-  const batch = writeBatch(db);
-
-  batch.set(userRef, {
-    uid: user.uid,
-    name: user.displayName || user.email.split("@")[0],
-    email: user.email,
-    role,
-    createdAt: serverTimestamp()
-  });
-
-  if (role === "owner" && !ownerSnap.exists()) {
-    batch.set(ownerRef, {
-      uid: user.uid,
-      email: user.email,
-      createdAt: serverTimestamp()
+async function loadBooks(){
+  try{
+    const books=await getMyBooks();
+    $("booksList").innerHTML="";$("booksList").classList.toggle("empty",!books.length);
+    if(!books.length){$("booksList").textContent="تر اوسه کتاب نشته. نوی کتاب جوړ کړئ.";return}
+    books.sort((a,b)=>(b.updatedAt?.seconds||0)-(a.updatedAt?.seconds||0));
+    books.forEach(book=>{
+      const el=document.createElement("div");el.className="book-card";
+      el.innerHTML=`<div><h3></h3><p></p></div><span class="pill"></span>`;
+      el.querySelector("h3").textContent=book.name;
+      el.querySelector("p").textContent=book.currency||"AFN";
+      el.querySelector(".pill").textContent=book.ownerUid===currentUser.uid?"مالک":"کتاب";
+      el.addEventListener("click",()=>openBook(book));$("booksList").append(el);
     });
-  }
-
-  await batch.commit();
-
-  const newSnap = await getDoc(userRef);
-  currentProfile = newSnap.data();
-
-  return currentProfile;
+  }catch(e){$("booksList").textContent="کتابونه نه لوډېږي: "+e.message}
 }
-
-
-$("loginForm")?.addEventListener("submit", async e => {
-  e.preventDefault();
-
-  const email = $("loginEmail").value.trim();
-  const password = $("loginPassword").value;
-
-  try {
-    $("loginBtn").disabled = true;
-    showMessage("authMessage", "ننوتل روان دي...");
-
-    await signInWithEmailAndPassword(auth, email, password);
-
-  } catch (error) {
-    showMessage("authMessage", authError(error), true);
-  } finally {
-    $("loginBtn").disabled = false;
-  }
+$("addBookBtn").addEventListener("click",()=>{$("newBookName").value="";$("bookDialog").showModal()});
+$("saveBookBtn").addEventListener("click",async e=>{
+  e.preventDefault();const name=$("newBookName").value.trim();if(!name)return;
+  try{
+    const ref=await addDoc(collection(db,"books"),{name,currency:$("newBookCurrency").value,ownerUid:currentUser.uid,memberUids:[currentUser.uid],createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    $("bookDialog").close();toast("کتاب جوړ شو");await loadBooks();
+    const snap=await getDoc(ref);openBook({id:ref.id,...snap.data()});
+  }catch(err){toast("کتاب نه جوړېږي: "+err.message)}
 });
-
-
-$("registerForm")?.addEventListener("submit", async e => {
-  e.preventDefault();
-
-  const name = $("registerName").value.trim();
-  const email = $("registerEmail").value.trim();
-  const password = $("registerPassword").value;
-  const confirm = $("registerPasswordConfirm").value;
-
-  if (password !== confirm) {
-    showMessage("registerMessage", "پاسورډونه یو شان نه دي.", true);
-    return;
-  }
-
-  if (password.length < 6) {
-    showMessage("registerMessage", "پاسورډ باید لږ تر لږه ۶ توري وي.", true);
-    return;
-  }
-
-  try {
-    $("registerBtn").disabled = true;
-    showMessage("registerMessage", "حساب جوړېږي...");
-
-    await createUserWithEmailAndPassword(auth, email, password);
-
-    if (auth.currentUser) {
-      // د نوم معلومات د پروفایل لپاره
-      await ensureUserProfile(auth.currentUser);
-    }
-
-  } catch (error) {
-    showMessage("registerMessage", authError(error), true);
-  } finally {
-    $("registerBtn").disabled = false;
-  }
-});
-
-
-$("googleLoginBtn")?.addEventListener("click", async () => {
-  try {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
-
-    await signInWithPopup(auth, provider);
-
-  } catch (error) {
-    showMessage("authMessage", authError(error), true);
-  }
-});
-
-
-$("forgotPasswordBtn")?.addEventListener("click", async () => {
-  const email = $("loginEmail").value.trim();
-
-  if (!email) {
-    showMessage("authMessage", "لومړی خپل Gmail ولیکئ.", true);
-    return;
-  }
-
-  try {
-    await sendPasswordResetEmail(auth, email);
-    showMessage("authMessage", "د پاسورډ د بدلولو لینک Gmail ته ولېږل شو.");
-  } catch (error) {
-    showMessage("authMessage", authError(error), true);
-  }
-});
-
-
-$("showRegisterBtn")?.addEventListener("click", () => {
-  $("authView").classList.add("hidden");
-  $("registerView").classList.remove("hidden");
-});
-
-$("backToLoginBtn")?.addEventListener("click", () => {
-  $("registerView").classList.add("hidden");
-  $("authView").classList.remove("hidden");
-});
-
-
-function authError(error) {
-  const messages = {
-    "auth/email-already-in-use": "دا Gmail مخکې حساب لري.",
-    "auth/invalid-email": "Gmail سم نه دی.",
-    "auth/weak-password": "پاسورډ کمزوری دی.",
-    "auth/invalid-credential": "Gmail یا پاسورډ ناسم دی.",
-    "auth/user-not-found": "دا حساب پیدا نه شو.",
-    "auth/wrong-password": "پاسورډ ناسم دی.",
-    "auth/popup-closed-by-user": "د Google کړکۍ بنده شوه.",
-    "auth/unauthorized-domain": "دا ویب‌سایټ په Firebase کې مجاز نه دی.",
-    "permission-denied": "د Firestore اجازه نشته."
-  };
-
-  return messages[error.code] || error.message || "یوه تېروتنه رامنځته شوه.";
+async function openBook(book){
+  activeBook=book;$("booksList").hidden=true;$("bookDetail").hidden=false;
+  $("bookTitle").textContent=book.name;$("bookCurrency").textContent=book.currency||"AFN";
+  $("bookRole").textContent=book.ownerUid===currentUser.uid?"مالک":"غړی";
+  await loadEntries();
 }
-
-
-// =====================================
-// LOGIN STATE
-// =====================================
-
-onAuthStateChanged(auth, async user => {
-  if (!user) {
-    currentUser = null;
-    currentProfile = null;
-
-    $("mainApp").classList.add("hidden");
-    $("registerView").classList.add("hidden");
-    $("authView").classList.remove("hidden");
-
-    return;
-  }
-
-  try {
-    currentUser = user;
-
-    $("authView").classList.add("hidden");
-    $("registerView").classList.add("hidden");
-
-    await ensureUserProfile(user);
-
-    $("mainApp").classList.remove("hidden");
-
-    $("headerUserName").textContent =
-      currentProfile.name || user.displayName || "کارن";
-
-    $("headerUserEmail").textContent = user.email || "";
-
-    $("profileName").value = currentProfile.name || "";
-    $("profileEmail").value = user.email || "";
-
-    if (user.photoURL) {
-      $("headerProfilePhoto").src = user.photoURL;
-      $("profilePhoto").src = user.photoURL;
-    }
-
-    await loadBooks();
-
-    showView("booksView");
-
-  } catch (error) {
-    console.error(error);
-    showGlobalMessage("د حساب معلوماتو لوستل ممکن نه شول: " + authError(error));
-  }
-});
-
-
-// =====================================
-// BOOKS
-// =====================================
-
-async function loadBooks() {
-  if (!currentUser) return;
-
-  $("booksLoading").classList.remove("hidden");
-
-  try {
-    const q = query(
-      collection(db, "books"),
-      where("memberUids", "array-contains", currentUser.uid)
-    );
-
-    const snapshot = await getDocs(q);
-
-    books = snapshot.docs.map(d => ({
-      id: d.id,
-      ...d.data()
-    }));
-
-    renderBooks();
-
-  } catch (error) {
-    console.error(error);
-    showGlobalMessage("د کتابونو لوستل ممکن نه شول: " + authError(error));
-  } finally {
-    $("booksLoading").classList.add("hidden");
-  }
+$("backBooks").addEventListener("click",()=>{$("bookDetail").hidden=true;$("booksList").hidden=false;activeBook=null});
+async function loadEntries(){
+  if(!activeBook)return;
+  try{
+    const q=query(collection(db,"entries"),where("bookId","==",activeBook.id),orderBy("createdAt","desc"),limit(300));
+    const s=await getDocs(q);activeEntries=s.docs.map(d=>({id:d.id,...d.data()}));
+    renderEntries();
+  }catch(e){$("entriesList").textContent="ثبتونه نه لوډېږي: "+e.message}
 }
-
-
-function renderBooks() {
-  const list = $("booksList");
-  list.innerHTML = "";
-
-  $("emptyBooks").classList.toggle("hidden", books.length > 0);
-
-  books.forEach(book => {
-    const card = document.createElement("div");
-    card.className = "book-card";
-
-    const icon = document.createElement("div");
-    icon.className = "book-icon";
-    icon.textContent = "📒";
-
-    const name = document.createElement("h3");
-    name.textContent = book.name || "بې نومه کتاب";
-
-    const currency = document.createElement("p");
-    currency.textContent = "پولي واحد: " + (book.currency || "AFN");
-
-    card.append(icon, name, currency);
-
-    card.addEventListener("click", () => openBook(book));
-
-    list.appendChild(card);
+function renderEntries(){
+  const needle=$("entrySearch").value.trim().toLowerCase();
+  const list=activeEntries.filter(x=>(x.remark||"").toLowerCase().includes(needle)||String(x.amount).includes(needle));
+  const ins=activeEntries.filter(x=>x.type==="in").reduce((a,x)=>a+Number(x.amount),0);
+  const outs=activeEntries.filter(x=>x.type==="out").reduce((a,x)=>a+Number(x.amount),0);
+  $("bookIn").textContent=fmt(ins);$("bookOut").textContent=fmt(outs);$("bookBalance").textContent=fmt(ins-outs);
+  $("entriesList").innerHTML="";
+  if(!list.length){$("entriesList").textContent="ثبت نشته.";return}
+  list.forEach(entry=>{
+    const el=document.createElement("div");el.className="entry-card";
+    const left=document.createElement("div"),right=document.createElement("div");
+    const h=document.createElement("h4"),p=document.createElement("p"),amt=document.createElement("div");
+    h.textContent=entry.remark||"بې تشریحه ثبت";p.textContent=(entry.date||"")+" · "+(entry.type==="in"?"Cash In":"Cash Out");
+    amt.className="entry-amount "+(entry.type==="in"?"in":"out");amt.textContent=(entry.type==="in"?"+":"−")+fmt(entry.amount)+" "+(activeBook.currency||"");
+    left.append(h,p);right.append(amt);el.append(left,right);el.addEventListener("click",()=>openEntryActions(entry));$("entriesList").append(el);
   });
 }
-
-
-$("addBookBtn")?.addEventListener("click", () => {
-  $("bookForm").reset();
-  $("bookId").value = "";
-  openModal("bookModal");
+$("entrySearch").addEventListener("input",renderEntries);
+$("cashInBtn").addEventListener("click",()=>openEntryForm("in"));
+$("cashOutBtn").addEventListener("click",()=>openEntryForm("out"));
+let entryType="in";
+function openEntryForm(type,entry=null){
+  entryType=type;editingEntry=entry;
+  $("entryDialogTitle").textContent=entry?"ثبت سمول":(type==="in"?"Cash In نوی ثبت":"Cash Out نوی ثبت");
+  $("entryAmount").value=entry?.amount||"";$("entryRemark").value=entry?.remark||"";$("entryDate").value=entry?.date||today();
+  $("entryDialog").showModal();
+}
+$("saveEntryBtn").addEventListener("click",async e=>{
+  e.preventDefault();const amount=Number($("entryAmount").value);if(!(amount>0))return toast("سمه اندازه ولیکئ");
+  const payload={amount,remark:$("entryRemark").value.trim(),date:$("entryDate").value,type:entryType,bookId:activeBook.id,updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
+  try{
+    if(editingEntry){if(!can("editEntry"))return toast("د سمون اجازه نشته");await updateDoc(doc(db,"entries",editingEntry.id),payload)}
+    else{if(!can(entryType==="in"?"cashIn":"cashOut"))return toast("د ثبت اجازه نشته");await addDoc(collection(db,"entries"),{...payload,createdAt:serverTimestamp(),createdBy:currentUser.uid})}
+    $("entryDialog").close();editingEntry=null;toast("ثبت وساتل شو");await loadEntries();await loadHome();
+  }catch(err){toast("ستونزه: "+err.message)}
 });
-
-$("closeBookModal")?.addEventListener("click", () => closeModal("bookModal"));
-
-
-$("bookForm")?.addEventListener("submit", async e => {
-  e.preventDefault();
-
-  if (!currentUser) return;
-
-  const name = $("bookName").value.trim();
-  const description = $("bookDescription").value.trim();
-  const id = $("bookId").value;
-
-  if (!name) return;
-
-  try {
-    $("saveBookBtn").disabled = true;
-
-    if (id) {
-      await updateDoc(doc(db, "books", id), {
-        name,
-        updatedAt: serverTimestamp()
-      });
-    } else {
-      await addDoc(collection(db, "books"), {
-        name,
-        description,
-        currency: "AFN",
-        ownerUid: currentUser.uid,
-        memberUids: [currentUser.uid],
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      });
-    }
-
-    closeModal("bookModal");
-    await loadBooks();
-
-    showGlobalMessage("کتاب په بریالیتوب خوندي شو.");
-
-  } catch (error) {
-    showGlobalMessage("کتاب خوندي نه شو: " + authError(error));
-  } finally {
-    $("saveBookBtn").disabled = false;
+function openEntryActions(entry){
+  editingEntry=entry;$("editEntryInfo").textContent=`${entry.remark||"ثبت"} · ${fmt(entry.amount)} · ${entry.type==="in"?"Cash In":"Cash Out"}`;$("editDialog").showModal();
+}
+$("editEntryBtn").addEventListener("click",e=>{e.preventDefault();$("editDialog").close();openEntryForm(editingEntry.type,editingEntry)});
+$("toggleEntryTypeBtn").addEventListener("click",async e=>{
+  e.preventDefault();if(!can("changeEntryType"))return toast("د In/Out بدلولو اجازه نشته");
+  try{await updateDoc(doc(db,"entries",editingEntry.id),{type:editingEntry.type==="in"?"out":"in",updatedAt:serverTimestamp(),updatedBy:currentUser.uid});$("editDialog").close();toast("د ثبت ډول بدل شو");await loadEntries();await loadHome()}catch(err){toast(err.message)}
+});
+$("copyEntryBtn").addEventListener("click",async e=>{
+  e.preventDefault();if(!can("copyEntry"))return toast("د کاپي اجازه نشته");
+  try{const {id,...data}=editingEntry;await addDoc(collection(db,"entries"),{...data,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdBy:currentUser.uid,updatedBy:currentUser.uid,remark:(data.remark||"")+" (کاپي)"});$("editDialog").close();toast("ثبت کاپي شو");await loadEntries();await loadHome()}catch(err){toast(err.message)}
+});
+$("deleteEntryBtn").addEventListener("click",async e=>{
+  e.preventDefault();if(!can("deleteEntry"))return toast("د حذف اجازه نشته");
+  if(!confirm("دا ثبت حذف شي؟"))return;
+  try{await deleteDoc(doc(db,"entries",editingEntry.id));$("editDialog").close();toast("ثبت حذف شو");await loadEntries();await loadHome()}catch(err){toast(err.message)}
+});
+$("shareEntryBtn").addEventListener("click",e=>{
+  e.preventDefault();if(!can("shareWhatsApp"))return toast("د WhatsApp شریکولو اجازه نشته");
+  const msg=`روزنامچه\nکتاب: ${activeBook.name}\nډول: ${editingEntry.type==="in"?"Cash In":"Cash Out"}\nاندازه: ${fmt(editingEntry.amount)} ${activeBook.currency}\nتشریح: ${editingEntry.remark||"—"}\nنېټه: ${editingEntry.date||"—"}`;
+  window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank","noopener");
+});
+$("bookMenuBtn").addEventListener("click",async()=>{
+  const action=prompt("1 = د کتاب نوم بدلول\n2 = کتاب حذفول");
+  if(action==="1"){
+    if(!can("renameBook"))return toast("د نوم بدلولو اجازه نشته");
+    const name=prompt("نوی نوم:",activeBook.name);if(!name?.trim())return;
+    try{await updateDoc(doc(db,"books",activeBook.id),{name:name.trim(),updatedAt:serverTimestamp()});activeBook.name=name.trim();$("bookTitle").textContent=name.trim();toast("نوم بدل شو");}
+    catch(e){toast(e.message)}
+  }else if(action==="2"){
+    if(!can("deleteBook"))return toast("د کتاب حذفولو اجازه نشته");
+    if(!confirm("کتاب او ټول ثبتونه حذف شي؟ دا کار بېرته نه راګرځي."))return;
+    try{
+      const q=query(collection(db,"entries"),where("bookId","==",activeBook.id));const s=await getDocs(q);
+      for(const d of s.docs)await deleteDoc(d.ref);
+      await deleteDoc(doc(db,"books",activeBook.id));activeBook=null;
+      $("bookDetail").hidden=true;$("booksList").hidden=false;await loadBooks();toast("کتاب حذف شو");
+    }catch(e){toast(e.message)}
   }
 });
-
-
-// =====================================
-// OPEN BOOK
-// =====================================
-
-async function openBook(book) {
-  currentBook = book;
-
-  $("currentBookName").textContent = book.name;
-  $("currentBookDate").textContent = "پولي واحد: " + (book.currency || "AFN");
-
-  showView("bookDetailsView");
-
-  await loadTransactions();
+async function loadHome(){
+  try{
+    const books=await getMyBooks();let all=[];
+    for(const b of books){const q=query(collection(db,"entries"),where("bookId","==",b.id),orderBy("createdAt","desc"),limit(100));const s=await getDocs(q);all.push(...s.docs.map(d=>({id:d.id,...d.data(),bookName:b.name,currency:b.currency})))}
+    const ins=all.filter(x=>x.type==="in").reduce((a,x)=>a+Number(x.amount),0),outs=all.filter(x=>x.type==="out").reduce((a,x)=>a+Number(x.amount),0);
+    $("sumIn").textContent=fmt(ins);$("sumOut").textContent=fmt(outs);$("netBalance").textContent=fmt(ins-outs);
+    $("recentEntries").innerHTML="";
+    if(!all.length){$("recentEntries").textContent="تر اوسه ثبت نشته.";return}
+    all.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+    all.slice(0,8).forEach(x=>{const d=document.createElement("div");d.className="entry-card";const a=document.createElement("div"),b=document.createElement("strong");a.textContent=(x.bookName||"کتاب")+" · "+(x.remark||"ثبت");b.className="entry-amount "+(x.type==="in"?"in":"out");b.textContent=(x.type==="in"?"+":"−")+fmt(x.amount)+" "+x.currency;d.append(a,b);$("recentEntries").append(d)});
+  }catch(e){$("recentEntries").textContent="لنډیز نه لوډېږي: "+e.message}
 }
-
-
-// =====================================
-// TRANSACTIONS
-// =====================================
-
-async function loadTransactions() {
-  if (!currentBook) return;
-
-  try {
-    const q = query(
-      collection(db, "entries"),
-      where("bookId", "==", currentBook.id)
-    );
-
-    const snapshot = await getDocs(q);
-
-    transactions = snapshot.docs.map(d => ({
-      id: d.id,
-      ...d.data()
-    }));
-
-    transactions.sort((a, b) => {
-      return String(b.date || "").localeCompare(String(a.date || ""));
+async function loadTeam(){
+  try{
+    const s=await getDocs(collection(db,"users"));const members=s.docs.map(d=>({id:d.id,...d.data()}));
+    $("teamList").innerHTML="";
+    if(!members.length){$("teamList").textContent="غړي نشته.";return}
+    members.forEach(m=>{
+      const el=document.createElement("div");el.className="member-card";
+      const info=document.createElement("div"),name=document.createElement("strong"),email=document.createElement("div"),role=document.createElement("span");
+      name.textContent=m.name||"کارن";email.className="muted small";email.textContent=m.email||"";role.className="pill";role.textContent=(m.role||"staff").toUpperCase();info.append(name,email);el.append(info,role);
+      if(isOwner()&&m.id!==currentUser.uid){el.style.cursor="pointer";el.addEventListener("click",()=>{selectedMember=m;$("teamMemberName").textContent=m.email;$("teamRole").value=m.role==="admin"?"admin":"staff";$("teamDialog").showModal()})}
+      $("teamList").append(el);
     });
-
-    renderTransactions();
-
-  } catch (error) {
-    console.error(error);
-    showGlobalMessage("د معاملاتو لوستل ممکن نه شول: " + authError(error));
-  }
+  }catch(e){$("teamList").textContent="د ټیم معلومات نه لوډېږي: "+e.message}
 }
-
-
-function renderTransactions() {
-  const list = $("transactionsList");
-  list.innerHTML = "";
-
-  const currency = currentBook?.currency || "AFN";
-
-  const income = transactions
-    .filter(t => t.type === "in")
-    .reduce((sum, t) => sum + Number(t.amount || 0), 0);
-
-  const expense = transactions
-    .filter(t => t.type === "out")
-    .reduce((sum, t) => sum + Number(t.amount || 0), 0);
-
-  $("bookIncomeTotal").textContent = formatMoney(income, currency);
-  $("bookExpenseTotal").textContent = formatMoney(expense, currency);
-  $("bookBalance").textContent = formatMoney(income - expense, currency);
-
-  const search = ($("transactionSearch").value || "").trim().toLowerCase();
-
-  const filtered = transactions.filter(t => {
-    const matchesType = activeFilter === "all" || t.type === activeFilter;
-    const matchesSearch =
-      String(t.remark || "").toLowerCase().includes(search) ||
-      String(t.amount || "").includes(search) ||
-      String(t.date || "").includes(search);
-
-    return matchesType && matchesSearch;
-  });
-
-  $("emptyTransactions").classList.toggle("hidden", filtered.length > 0);
-
-  filtered.forEach(t => {
-    const item = document.createElement("div");
-    item.className = "transaction-item " +
-      (t.type === "in" ? "income" : "expense");
-
-    const info = document.createElement("div");
-
-    const title = document.createElement("h4");
-    title.textContent = t.remark || (t.type === "in" ? "عواید" : "مصارف");
-
-    const date = document.createElement("small");
-    date.textContent = t.date || "";
-
-    info.append(title, date);
-
-    const amount = document.createElement("div");
-    amount.className = "amount";
-
-    amount.textContent =
-      (t.type === "in" ? "+" : "−") +
-      formatMoney(t.amount, currency);
-
-    item.append(info, amount);
-
-    item.addEventListener("click", () => editTransaction(t));
-
-    list.appendChild(item);
-  });
-}
-
-
-$("addIncomeBtn")?.addEventListener("click", () => openTransactionForm("in"));
-
-$("addExpenseBtn")?.addEventListener("click", () => openTransactionForm("out"));
-
-$("closeTransactionModal")?.addEventListener("click", () => {
-  closeModal("transactionModal");
+$("saveRoleBtn").addEventListener("click",async e=>{
+  e.preventDefault();if(!isOwner()||!selectedMember)return;
+  try{await updateDoc(doc(db,"users",selectedMember.id),{role:$("teamRole").value});$("teamDialog").close();toast("رول بدل شو");await loadTeam()}
+  catch(err){toast("رول نه بدلېږي: "+err.message)}
 });
-
-
-function openTransactionForm(type) {
-  $("transactionForm").reset();
-
-  $("transactionId").value = "";
-  $("transactionType").value = type;
-  $("transactionModalTitle").textContent =
-    type === "in" ? "نوي عواید" : "نوي مصارف";
-
-  $("transactionDate").value = new Date().toISOString().slice(0, 10);
-
-  $("transactionCurrency").value = currentBook?.currency || "AFN";
-
-  openModal("transactionModal");
-}
-
-
-function editTransaction(t) {
-  $("transactionId").value = t.id;
-  $("transactionType").value = t.type;
-  $("transactionAmount").value = t.amount;
-  $("transactionNote").value = t.remark || "";
-  $("transactionDate").value = t.date || "";
-
-  $("transactionCurrency").value = currentBook?.currency || "AFN";
-
-  $("transactionModalTitle").textContent = "د معاملې سمون";
-
-  openModal("transactionModal");
-}
-
-
-$("transactionForm")?.addEventListener("submit", async e => {
-  e.preventDefault();
-
-  if (!currentUser || !currentBook) return;
-
-  const id = $("transactionId").value;
-  const type = $("transactionType").value;
-  const amount = Number($("transactionAmount").value);
-  const remark = $("transactionNote").value.trim();
-  const date = $("transactionDate").value;
-
-  if (!amount || amount <= 0 || !date) {
-    showMessage("transactionMessage", "مبلغ او نېټه سم ولیکئ.", true);
-    return;
-  }
-
-  try {
-    $("saveTransactionBtn").disabled = true;
-
-    if (id) {
-      await updateDoc(doc(db, "entries", id), {
-        amount,
-        remark,
-        date,
-        updatedAt: serverTimestamp(),
-        updatedBy: currentUser.uid
-      });
-    } else {
-      await addDoc(collection(db, "entries"), {
-        amount,
-        bookId: currentBook.id,
-        createdAt: serverTimestamp(),
-        createdBy: currentUser.uid,
-        date,
-        remark,
-        type,
-        updatedAt: serverTimestamp(),
-        updatedBy: currentUser.uid
-      });
-    }
-
-    closeModal("transactionModal");
-    await loadTransactions();
-
-    showGlobalMessage("معامله په بریالیتوب ثبت شوه.");
-
-  } catch (error) {
-    showGlobalMessage("معامله ثبت نه شوه: " + authError(error));
-  } finally {
-    $("saveTransactionBtn").disabled = false;
-  }
-});
-
-
-// =====================================
-// FILTER AND SEARCH
-// =====================================
-
-document.querySelectorAll(".filter-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    activeFilter = btn.dataset.filter;
-
-    document.querySelectorAll(".filter-btn").forEach(b => {
-      b.classList.toggle("active", b === btn);
-    });
-
-    renderTransactions();
-  });
-});
-
-$("transactionSearch")?.addEventListener("input", renderTransactions);
-
-
-// =====================================
-// NAVIGATION
-// =====================================
-
-document.querySelectorAll(".nav-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    showView(btn.dataset.page);
-  });
-});
-
-$("backToBooksBtn")?.addEventListener("click", () => {
-  currentBook = null;
-  showView("booksView");
-});
-
-$("headerSettingsBtn")?.addEventListener("click", () => {
-  showView("settingsView");
-});
-
-$("bookOptionsBtn")?.addEventListener("click", () => {
-  showGlobalMessage("د کتاب نورې اسانتیاوې به په راتلونکې نسخه کې فعالې شي.");
-});
-
-
-// =====================================
-// PROFILE
-// =====================================
-
-$("saveProfileBtn")?.addEventListener("click", async () => {
-  if (!currentUser) return;
-
-  const name = $("profileName").value.trim();
-
-  if (!name) {
-    showMessage("profileMessage", "نوم ولیکئ.", true);
-    return;
-  }
-
-  try {
-    await updateDoc(doc(db, "users", currentUser.uid), { name });
-
-    currentProfile.name = name;
-    $("headerUserName").textContent = name;
-
-    showMessage("profileMessage", "پروفایل خوندي شو.");
-
-  } catch (error) {
-    showMessage("profileMessage", authError(error), true);
-  }
-});
-
-$("profilePhotoInput")?.addEventListener("change", e => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-
-  const url = URL.createObjectURL(file);
-
-  $("profilePhoto").src = url;
-  $("headerProfilePhoto").src = url;
-
-  showMessage("profileMessage", "عکس په دې وسیله کې ښکاري؛ د Cloud عکس ساتنه لا نه ده وصل شوې.");
-});
-
-
-// =====================================
-// SECURITY PIN
-// =====================================
-
-$("securitySettingsBtn")?.addEventListener("click", () => openModal("securityModal"));
-
-$("closeSecurityModal")?.addEventListener("click", () => closeModal("securityModal"));
-
-$("savePinBtn")?.addEventListener("click", () => {
-  const pin = $("appPin").value;
-
-  if (!/^\d{4,8}$/.test(pin)) {
-    showMessage("securityMessage", "PIN باید له ۴ تر ۸ عددونو وي.", true);
-    return;
-  }
-
-  localStorage.setItem("roznamcha_pin_" + currentUser.uid, pin);
-
-  showMessage("securityMessage", "PIN په دې وسیله کې خوندي شو.");
-});
-
-$("disablePinBtn")?.addEventListener("click", () => {
-  if (!currentUser) return;
-
-  localStorage.removeItem("roznamcha_pin_" + currentUser.uid);
-  $("appPin").value = "";
-
-  showMessage("securityMessage", "PIN بند شو.");
-});
-
-
-// =====================================
-// TEAM
-// =====================================
-
-$("teamSettingsBtn")?.addEventListener("click", () => {
-  showGlobalMessage("د ټیم د شریکولو فعالیت به د اجازو د قواعدو له برابرولو وروسته فعال شي.");
-});
-
-$("teamForm")?.addEventListener("submit", e => {
-  e.preventDefault();
-  showMessage("teamMessage", "د ټیم د غړو ثبت لا د Firestore قواعدو ته اړتیا لري.", true);
-});
-
-$("closeTeamModal")?.addEventListener("click", () => closeModal("teamModal"));
-
-
-// =====================================
-// REPORTS
-// =====================================
-
-$("reportsBtn")?.addEventListener("click", () => {
-  if (!currentBook) {
-    showGlobalMessage("لومړی یو کتاب خلاص کړئ.");
-    return;
-  }
-
-  openModal("reportsModal");
-  renderReport();
-});
-
-$("closeReportsModal")?.addEventListener("click", () => closeModal("reportsModal"));
-
-$("reportPeriod")?.addEventListener("change", renderReport);
-
-
-function renderReport() {
-  if (!currentBook) return;
-
-  const period = $("reportPeriod").value;
-  const now = new Date();
-
-  const filtered = transactions.filter(t => {
-    const d = new Date(t.date + "T00:00:00");
-
-    if (period === "day") {
-      return d.toDateString() === now.toDateString();
-    }
-
-    if (period === "month") {
-      return d.getMonth() === now.getMonth() &&
-        d.getFullYear() === now.getFullYear();
-    }
-
-    return d.getFullYear() === now.getFullYear();
-  });
-
-  const income = filtered
-    .filter(t => t.type === "in")
-    .reduce((s, t) => s + Number(t.amount || 0), 0);
-
-  const expense = filtered
-    .filter(t => t.type === "out")
-    .reduce((s, t) => s + Number(t.amount || 0), 0);
-
-  $("reportContent").textContent =
-    "عواید: " + formatMoney(income, currentBook.currency) +
-    " | مصارف: " + formatMoney(expense, currentBook.currency) +
-    " | بیلانس: " + formatMoney(income - expense, currentBook.currency);
-}
-
-$("exportReportBtn")?.addEventListener("click", () => {
-  window.print();
-});
-
-
-// =====================================
-// BACKUP
-// =====================================
-
-$("backupBtn")?.addEventListener("click", () => openModal("backupModal"));
-
-$("closeBackupModal")?.addEventListener("click", () => closeModal("backupModal"));
-
-$("downloadBackupBtn")?.addEventListener("click", () => {
-  const data = {
-    exportedAt: new Date().toISOString(),
-    books,
-    transactions
-  };
-
-  const blob = new Blob(
-    [JSON.stringify(data, null, 2)],
-    { type: "application/json" }
-  );
-
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-
-  a.href = url;
-  a.download = "roznamcha-backup.json";
-  a.click();
-
-  URL.revokeObjectURL(url);
-  showMessage("backupMessage", "بیک اپ ښکته شو.");
-});
-
-$("restoreBackupBtn")?.addEventListener("click", () => {
-  showMessage(
-    "backupMessage",
-    "د بیک اپ بېرته راوستل لا نه دي فعال؛ د معلوماتو د خوندي ساتلو لپاره یې تر تایید مخکې مه کاروئ.",
-    true
-  );
-});
-
-
-// =====================================
-// HELP AND LOGOUT
-// =====================================
-
-$("helpBtn")?.addEventListener("click", () => {
-  showGlobalMessage("روزنامچه: د عوایدو، مصارفو او کتابونو د حساب سیستم.");
-});
-
-$("logoutBtn")?.addEventListener("click", async () => {
-  if (!confirm("ایا له خپل حساب څخه وتل غواړئ؟")) return;
-
-  try {
-    await signOut(auth);
-  } catch (error) {
-    showGlobalMessage(authError(error));
-  }
-});
-
-$("languageSettingsBtn")?.addEventListener("click", () => {
-  showGlobalMessage("د ژبو انتخاب به په راتلونکې نسخه کې فعال شي.");
-});
-
-
-// =====================================
-// GLOBAL MESSAGE
-// =====================================
-
-function showGlobalMessage(message) {
-  const el = $("globalMessage");
-
-  el.textContent = message;
-  el.style.display = "block";
-
-  setTimeout(() => {
-    el.style.display = "none";
-  }, 4000);
-}
-
-
-// =====================================
-// PWA SERVICE WORKER
-// =====================================
-
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(error => {
-      console.warn("Service Worker:", error);
-    });
-  });
-}
+$("logoutBtn").addEventListener("click",()=>signOut(auth));
+$("accountBtn").addEventListener("click",()=>switchTab("settings"));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));

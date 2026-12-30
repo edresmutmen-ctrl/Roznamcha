@@ -1,687 +1,131 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ps" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#6d28d9">
-  <meta name="description" content="روزنامچه - د حساب کتاب عصري اپلیکیشن">
-  <title>روزنامچه</title>
-
+  <meta name="description" content="Roz namcha - آنلاین حساب کتاب">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icon-192.png">
-  <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="stylesheet" href="./style.css">
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="روزنامچه">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-
-  <style>
-    .hidden { display: none !important; }
-
-    .auth-subtitle, .page-heading p {
-      color: #89839b;
-      line-height: 1.8;
-    }
-
-    .auth-card label,
-    .modal-content label,
-    .profile-card label {
-      display: block;
-      margin: 12px 2px 5px;
-      color: #514765;
-      font-weight: 700;
-    }
-
-    .auth-card input,
-    .profile-card input,
-    .modal-content input,
-    .modal-content select,
-    .modal-content textarea,
-    #transactionSearch {
-      width: 100%;
-      min-height: 47px;
-      padding: 12px 14px;
-      border: 1px solid #eeeaf5;
-      border-radius: 13px;
-      background: #faf9fd;
-      outline: none;
-      font: inherit;
-    }
-
-    .primary-btn, .google-btn, .text-btn {
-      width: 100%;
-      min-height: 47px;
-      margin-top: 12px;
-      border: 0;
-      border-radius: 14px;
-      font: inherit;
-      font-weight: 800;
-    }
-
-    .primary-btn {
-      background: linear-gradient(135deg,#6d28d9,#8b5cf6);
-      color: white;
-    }
-
-    .google-btn {
-      background: white;
-      border: 1px solid #e9e4f0;
-      color: #302744;
-    }
-
-    .google-btn span {
-      color: #4285f4;
-      font-weight: 900;
-      margin-left: 8px;
-    }
-
-    .text-btn {
-      background: #f3edff;
-      color: #6d28d9;
-    }
-
-    .auth-divider {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 18px 0 4px;
-      color: #999;
-    }
-
-    .auth-divider::before,
-    .auth-divider::after {
-      content: "";
-      height: 1px;
-      flex: 1;
-      background: #eeeaf5;
-    }
-
-    .message {
-      min-height: 20px;
-      font-size: 13px;
-      text-align: center;
-      line-height: 1.7;
-    }
-
-    .main-app { min-height: 100vh; }
-
-    .top-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .profile-summary img {
-      flex-shrink: 0;
-    }
-
-    .icon-btn {
-      width: 43px;
-      height: 43px;
-      flex-shrink: 0;
-      border: 0;
-      border-radius: 14px;
-      background: rgba(255,255,255,.16);
-      color: inherit;
-      font-size: 21px;
-    }
-
-    .page-heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 17px;
-    }
-
-    .page-heading h2 { margin: 0; }
-    .page-heading p { margin: 5px 0 0; font-size: 12px; }
-
-    .loading-message {
-      padding: 18px;
-      text-align: center;
-      color: #89839b;
-    }
-
-    .sub-header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .sub-header > div { flex: 1; }
-    .sub-header h2 { margin: 0; }
-    .sub-header small { color: #89839b; }
-
-    .sub-header .icon-btn {
-      background: #ede9fe;
-      color: #6d28d9;
-    }
-
-    .balance-details {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      margin-top: 18px;
-      padding-top: 15px;
-      border-top: 1px solid rgba(255,255,255,.2);
-    }
-
-    .balance-details div {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .income-btn, .expense-btn {
-      font-size: 15px;
-    }
-
-    .transactions-heading {
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .transactions-heading input {
-      max-width: 150px;
-      min-height: 38px;
-      padding: 8px 11px;
-      border: 1px solid #eeeaf5;
-      border-radius: 12px;
-    }
-
-    .filter-btn {
-      font: inherit;
-    }
-
-    .profile-card {
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 8px;
-    }
-
-    .profile-card img {
-      align-self: center;
-    }
-
-    .profile-card .text-btn {
-      align-self: center;
-      max-width: 180px;
-    }
-
-    .setting-item {
-      width: 100%;
-      border: 1px solid #eeeaf5;
-      font: inherit;
-      text-align: right;
-    }
-
-    .setting-item span:nth-child(2) { flex: 1; }
-    .logout-item { color: #c0394b; }
-
-    .modal.hidden { display: none !important; }
-
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-    }
-
-    .modal-header h3 { margin: 0; }
-
-    .modal-header .icon-btn {
-      background: #f2edfa;
-      color: #6d28d9;
-    }
-
-    .secondary-btn {
-      width: 100%;
-      min-height: 45px;
-      margin-top: 10px;
-      border: 0;
-      border-radius: 13px;
-      background: #ede9fe;
-      color: #6d28d9;
-      font: inherit;
-      font-weight: 800;
-    }
-
-    .empty-icon {
-      font-size: 38px;
-      margin-bottom: 8px;
-    }
-
-    .global-message {
-      display: none;
-      position: fixed;
-      z-index: 200;
-      bottom: 90px;
-      right: 16px;
-      left: 16px;
-      max-width: 550px;
-      margin: auto;
-      padding: 14px 17px;
-      border-radius: 15px;
-      background: #302044;
-      color: white;
-      text-align: center;
-      box-shadow: 0 8px 25px #0002;
-      line-height: 1.7;
-    }
-
-    @media print {
-      .bottom-nav, .floating-add-btn, button { display: none !important; }
-      body, #mainApp { background: white !important; }
-    }
-  </style>
+  <title>Roz namcha</title>
 </head>
-
 <body>
-<div id="app">
-
-  <!-- د ننوتلو پاڼه -->
-  <section id="authView" class="auth-view">
-    <div class="auth-card">
-      <div class="app-logo">📒</div>
-      <h1 style="text-align:center">روزنامچه</h1>
-      <p class="auth-subtitle">ستاسو د حساب کتاب خوندي او عصري دفتر</p>
-
-      <form id="loginForm">
-        <label for="loginEmail">Gmail</label>
-        <input id="loginEmail" type="email" placeholder="خپل Gmail ولیکئ" autocomplete="username" required>
-
-        <label for="loginPassword">پاسورډ</label>
-        <input id="loginPassword" type="password" placeholder="خپل پاسورډ ولیکئ" autocomplete="current-password" required>
-
-        <button type="submit" id="loginBtn" class="primary-btn">ننوتل</button>
-      </form>
-
-      <div class="auth-divider"><span>یا</span></div>
-
-      <button type="button" id="googleLoginBtn" class="google-btn">
-        <span>G</span> د Google له لارې ننوتل
-      </button>
-
-      <button type="button" id="showRegisterBtn" class="text-btn">＋ نوی حساب جوړول</button>
-      <button type="button" id="forgotPasswordBtn" class="text-btn">پاسورډ مو هېر شوی؟</button>
-
-      <p id="authMessage" class="message" aria-live="polite"></p>
-    </div>
-  </section>
-
-
-  <!-- د نوي حساب پاڼه -->
-  <section id="registerView" class="auth-view hidden">
-    <div class="auth-card">
-      <div class="app-logo">📒</div>
-      <h2 style="text-align:center">نوی حساب جوړول</h2>
-      <p class="auth-subtitle">خپل شخصي حساب جوړ کړئ</p>
-
-      <form id="registerForm">
-        <label for="registerName">بشپړ نوم</label>
-        <input id="registerName" type="text" placeholder="خپل نوم ولیکئ" autocomplete="name" required>
-
-        <label for="registerEmail">Gmail</label>
-        <input id="registerEmail" type="email" placeholder="خپل Gmail ولیکئ" autocomplete="email" required>
-
-        <label for="registerPassword">پاسورډ</label>
-        <input id="registerPassword" type="password" placeholder="لږ تر لږه ۶ توري" autocomplete="new-password" minlength="6" required>
-
-        <label for="registerPasswordConfirm">پاسورډ بیا ولیکئ</label>
-        <input id="registerPasswordConfirm" type="password" placeholder="پاسورډ تایید کړئ" autocomplete="new-password" minlength="6" required>
-
-        <button type="submit" id="registerBtn" class="primary-btn">حساب جوړول</button>
-      </form>
-
-      <button type="button" id="backToLoginBtn" class="text-btn">بېرته ننوتلو ته</button>
-      <p id="registerMessage" class="message" aria-live="polite"></p>
-    </div>
-  </section>
-
-
-  <!-- اصلي اپلیکیشن -->
-  <section id="mainApp" class="main-app hidden">
-
-    <header class="top-header">
-      <div>
-        <div class="profile-summary">
-          <img id="headerProfilePhoto" src="./icon-192.png" alt="Profile">
-          <div>
-            <strong id="headerUserName">کارن</strong>
-            <br>
-            <small id="headerUserEmail"></small>
-          </div>
-        </div>
-      </div>
-      <button type="button" id="headerSettingsBtn" class="icon-btn" aria-label="تنظیمات">⚙️</button>
+  <div class="app-shell">
+    <header class="topbar">
+      <div><div class="eyebrow">ستاسو د کاروبار حساب</div><h1>روزنامچه</h1></div>
+      <button id="accountBtn" class="icon-btn" title="حساب" aria-label="حساب">👤</button>
     </header>
 
+    <section id="loginPanel" class="panel login-panel">
+      <div class="brand-mark">ر</div>
+      <h2>روزنامچې ته ښه راغلاست</h2>
+      <p class="muted">د خپل Gmail له لارې داخل شئ. ټاکل شوی Gmail به د اپلیکیشن اصلي مالک وي.</p>
+      <button id="googleLogin" class="primary wide">د Google له لارې ننوتل</button>
+      <p id="loginStatus" class="status" role="status"></p>
+    </section>
 
-    <!-- کتابونه -->
-    <main id="booksView" class="page-view">
-      <div class="page-heading">
-        <div>
-          <h2>زما کتابونه 📚</h2>
-          <p>خپل حسابونه په منظم ډول اداره کړئ</p>
+    <main id="mainApp" hidden>
+      <nav class="tabs">
+        <button class="tab active" data-tab="home">کور</button>
+        <button class="tab" data-tab="books">کتابونه</button>
+        <button class="tab" data-tab="team">ټیم</button>
+        <button class="tab" data-tab="settings">تنظیمات</button>
+      </nav>
+
+      <section id="homeTab" class="tab-page">
+        <div class="welcome"><div><div class="muted small">ښه راغلاست</div><h2 id="welcomeName">کارن</h2></div><span id="rolePill" class="pill">STAFF</span></div>
+        <div class="summary-grid">
+          <article class="summary-card"><span>ټول داخل</span><strong id="sumIn">0</strong></article>
+          <article class="summary-card"><span>ټول خارج</span><strong id="sumOut">0</strong></article>
+          <article class="summary-card balance"><span>خالص بیلانس</span><strong id="netBalance">0</strong></article>
         </div>
-      </div>
+        <div class="panel">
+          <div class="section-head"><h3>وروستي ثبتونه</h3><button class="text-btn" data-goto="books">کتابونه</button></div>
+          <div id="recentEntries" class="empty">تر اوسه ثبت نشته.</div>
+        </div>
+      </section>
 
-      <div id="booksLoading" class="loading-message">کتابونه لوډ کېږي...</div>
-      <div id="booksList" class="books-list"></div>
+      <section id="booksTab" class="tab-page" hidden>
+        <div class="section-head"><div><h2>زما کتابونه</h2><p class="muted small">هر کتاب خپل جلا حساب لري.</p></div><button id="addBookBtn" class="primary">＋ نوی کتاب</button></div>
+        <div id="booksList" class="book-list empty">کتابونه نشته.</div>
+        <div id="bookDetail" hidden>
+          <div class="section-head"><button id="backBooks" class="text-btn">← کتابونه</button><span id="bookRole" class="pill"></span></div>
+          <div class="panel">
+            <div class="section-head"><div><h2 id="bookTitle"></h2><div class="muted small" id="bookCurrency"></div></div><button id="bookMenuBtn" class="icon-btn">⋯</button></div>
+            <div class="summary-grid">
+              <article class="summary-card"><span>داخل</span><strong id="bookIn">0</strong></article>
+              <article class="summary-card"><span>خارج</span><strong id="bookOut">0</strong></article>
+              <article class="summary-card balance"><span>بیلانس</span><strong id="bookBalance">0</strong></article>
+            </div>
+            <div class="action-row"><button id="cashInBtn" class="positive">＋ Cash In</button><button id="cashOutBtn" class="negative">－ Cash Out</button></div>
+          </div>
+          <div class="panel">
+            <div class="section-head"><h3>ثبتونه</h3><input id="entrySearch" class="search" placeholder="لټون د نوم یا اندازې له مخې"></div>
+            <div id="entriesList" class="entry-list empty">ثبت نشته.</div>
+          </div>
+        </div>
+      </section>
 
-      <div id="emptyBooks" class="empty-state hidden">
-        <div class="empty-icon">📚</div>
-        <h3>تر اوسه کتاب نشته</h3>
-        <p>د خپل لومړي کتاب د جوړولو لپاره پر + کلیک وکړئ.</p>
-      </div>
+      <section id="teamTab" class="tab-page" hidden>
+        <div class="section-head"><div><h2>د کاروبار ټیم</h2><p class="muted small">د کارکوونکو رولونه وګورئ او تنظیم کړئ.</p></div></div>
+        <div id="teamList" class="panel empty">د ټیم معلومات...</div>
+        <p class="hint">ټاکل شوی Gmail Owner دی. Owner کولای شي نور غړي Admin یا Staff وټاکي. د کتابونو شریکول او د هر کتاب جلا اجازې په دې نسخه کې لا نه دي فعالې.</p>
+      </section>
 
-      <button type="button" id="addBookBtn" class="floating-add-btn" aria-label="نوی کتاب">+</button>
+      <section id="settingsTab" class="tab-page" hidden>
+        <div class="panel">
+          <h2>تنظیمات</h2>
+          <div class="setting-row"><span>کارن</span><strong id="settingsEmail">—</strong></div>
+          <div class="setting-row"><span>رول</span><strong id="settingsRole">—</strong></div>
+          <button id="logoutBtn" class="danger wide">له حسابه وتل</button>
+        </div>
+      </section>
     </main>
+  </div>
 
+  <dialog id="bookDialog">
+    <form method="dialog" id="bookForm">
+      <h3>نوی کتاب</h3>
+      <label>د کتاب نوم<input id="newBookName" required maxlength="60" placeholder="مثلاً: اصلي صندوق"></label>
+      <label>اسعار<select id="newBookCurrency"><option>AFN</option><option>USD</option><option>EUR</option><option>PKR</option><option>TRY</option><option>IRR</option></select></label>
+      <div class="dialog-actions"><button value="cancel" class="secondary">بېرته</button><button id="saveBookBtn" value="default" class="primary">ساتل</button></div>
+    </form>
+  </dialog>
 
-    <!-- د کتاب حساب -->
-    <section id="bookDetailsView" class="page-view hidden">
-      <div class="sub-header">
-        <button type="button" id="backToBooksBtn" class="icon-btn">→</button>
-        <div>
-          <h2 id="currentBookName">کتاب</h2>
-          <small id="currentBookDate"></small>
-        </div>
-        <button type="button" id="bookOptionsBtn" class="icon-btn">⋮</button>
+  <dialog id="entryDialog">
+    <form method="dialog" id="entryForm">
+      <h3 id="entryDialogTitle">نوی ثبت</h3>
+      <label>اندازه<input id="entryAmount" type="number" min="0.01" step="0.01" required></label>
+      <label>تشریح<input id="entryRemark" maxlength="160" placeholder="د معاملې تفصیل"></label>
+      <label>نېټه<input id="entryDate" type="date" required></label>
+      <div class="dialog-actions"><button value="cancel" class="secondary">بېرته</button><button id="saveEntryBtn" value="default" class="primary">ثبتول</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="editDialog">
+    <form method="dialog" id="editForm">
+      <h3>د ثبت اختیارونه</h3>
+      <div id="editEntryInfo" class="muted"></div>
+      <div class="dialog-actions wrap">
+        <button id="editEntryBtn" value="default" class="secondary">سمول</button>
+        <button id="toggleEntryTypeBtn" value="default" class="secondary">In/Out بدلول</button>
+        <button id="copyEntryBtn" value="default" class="secondary">کاپي</button>
+        <button id="shareEntryBtn" value="default" class="secondary">WhatsApp شریکول</button>
+        <button id="deleteEntryBtn" value="default" class="danger">حذف</button>
       </div>
-
-      <div class="balance-card">
-        <small>اوسنی بیلانس</small>
-        <h2 id="bookBalance">0</h2>
-        <div class="balance-details">
-          <div>
-            <small>ټول عواید</small>
-            <strong id="bookIncomeTotal">0</strong>
-          </div>
-          <div>
-            <small>ټول مصارف</small>
-            <strong id="bookExpenseTotal">0</strong>
-          </div>
-        </div>
-      </div>
-
-      <div class="transaction-actions">
-        <button type="button" id="addIncomeBtn" class="income-btn">＋ عواید</button>
-        <button type="button" id="addExpenseBtn" class="expense-btn">− مصارف</button>
-      </div>
-
-      <div class="transactions-heading">
-        <h3>وروستۍ معاملې</h3>
-        <input id="transactionSearch" type="search" placeholder="لټون...">
-      </div>
-
-      <div class="filter-row">
-        <button type="button" class="filter-btn active" data-filter="all">ټول</button>
-        <button type="button" class="filter-btn" data-filter="in">عواید</button>
-        <button type="button" class="filter-btn" data-filter="out">مصارف</button>
-      </div>
-
-      <div id="transactionsList" class="transactions-list"></div>
-
-      <div id="emptyTransactions" class="empty-state hidden">
-        <div class="empty-icon">🧾</div>
-        <p>تر اوسه کومه معامله نه ده ثبت شوې.</p>
-      </div>
-    </section>
-
-
-    <!-- پروفایل -->
-    <section id="profileView" class="page-view hidden">
-      <div class="page-heading">
-        <div>
-          <h2>زما پروفایل 👤</h2>
-          <p>خپل شخصي معلومات وګورئ او بدل یې کړئ</p>
-        </div>
-      </div>
-
-      <div class="profile-card">
-        <img id="profilePhoto" src="./icon-192.png" alt="Profile">
-
-        <label for="profilePhotoInput" class="text-btn">د عکس بدلول</label>
-        <input type="file" id="profilePhotoInput" accept="image/*" hidden>
-
-        <label for="profileName">نوم</label>
-        <input id="profileName" type="text" placeholder="ستاسو نوم">
-
-        <label for="profileEmail">Gmail</label>
-        <input id="profileEmail" type="email" disabled>
-
-        <button type="button" id="saveProfileBtn" class="primary-btn">معلومات خوندي کول</button>
-        <p id="profileMessage" class="message"></p>
-      </div>
-    </section>
-
-
-    <!-- تنظیمات -->
-    <section id="settingsView" class="page-view hidden">
-      <div class="page-heading">
-        <div>
-          <h2>تنظیمات ⚙️</h2>
-          <p>د روزنامچې اداره او شخصي تنظیمات</p>
-        </div>
-      </div>
-
-      <div class="settings-list">
-        <button type="button" id="securitySettingsBtn" class="setting-item">
-          <span>🔐</span><span>امنیت او د اپلیکیشن قلف</span><span>←</span>
-        </button>
-
-        <button type="button" id="teamSettingsBtn" class="setting-item">
-          <span>👥</span><span>د ټیم مدیریت</span><span>←</span>
-        </button>
-
-        <button type="button" id="reportsBtn" class="setting-item">
-          <span>📊</span><span>راپورونه او احصائیه</span><span>←</span>
-        </button>
-
-        <button type="button" id="backupBtn" class="setting-item">
-          <span>☁️</span><span>بیک اپ او معلوماتو ساتنه</span><span>←</span>
-        </button>
-
-        <button type="button" id="languageSettingsBtn" class="setting-item">
-          <span>🌐</span><span>ژبه</span><span>←</span>
-        </button>
-
-        <button type="button" id="helpBtn" class="setting-item">
-          <span>❓</span><span>مرسته او معلومات</span><span>←</span>
-        </button>
-
-        <button type="button" id="logoutBtn" class="setting-item logout-item">
-          <span>🚪</span><span>له حساب څخه وتل</span><span>←</span>
-        </button>
-      </div>
-    </section>
-
-
-    <!-- د معاملې فورمه -->
-    <div id="transactionModal" class="modal hidden">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3 id="transactionModalTitle">نوې معامله</h3>
-          <button type="button" id="closeTransactionModal" class="icon-btn">✕</button>
-        </div>
-
-        <form id="transactionForm">
-          <input type="hidden" id="transactionId">
-          <input type="hidden" id="transactionType">
-
-          <label for="transactionAmount">مبلغ</label>
-          <input id="transactionAmount" type="number" min="0" step="any" placeholder="مبلغ ولیکئ" required>
-
-          <label for="transactionCurrency">پولي واحد</label>
-          <select id="transactionCurrency" required>
-            <option value="AFN">افغانۍ (AFN)</option>
-            <option value="USD">ډالر (USD)</option>
-            <option value="EUR">یورو (EUR)</option>
-            <option value="PKR">کلدارې (PKR)</option>
-            <option value="TRY">ترکي لیره (TRY)</option>
-          </select>
-
-          <label for="transactionNote">تفصیل</label>
-          <input id="transactionNote" type="text" placeholder="د معاملې تفصیل">
-
-          <label for="transactionDate">نېټه</label>
-          <input id="transactionDate" type="date" required>
-
-          <button type="submit" id="saveTransactionBtn" class="primary-btn">ثبتول</button>
-          <p id="transactionMessage" class="message"></p>
-        </form>
-      </div>
-    </div>
-
-
-    <!-- د کتاب جوړولو فورمه -->
-    <div id="bookModal" class="modal hidden">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3>نوی کتاب جوړول</h3>
-          <button type="button" id="closeBookModal" class="icon-btn">✕</button>
-        </div>
-
-        <form id="bookForm">
-          <input type="hidden" id="bookId">
-
-          <label for="bookName">د کتاب نوم</label>
-          <input id="bookName" type="text" placeholder="د کتاب نوم ولیکئ" required>
-
-          <label for="bookDescription">تفصیل</label>
-          <textarea id="bookDescription" placeholder="اختیاري تفصیل" rows="3"></textarea>
-
-          <button type="submit" id="saveBookBtn" class="primary-btn">کتاب جوړول</button>
-          <p id="bookMessage" class="message"></p>
-        </form>
-      </div>
-    </div>
-
-
-    <!-- امنیت او PIN -->
-    <div id="securityModal" class="modal hidden">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3>امنیت او قلف 🔐</h3>
-          <button type="button" id="closeSecurityModal" class="icon-btn">✕</button>
-        </div>
-
-        <label for="appPin">د اپلیکیشن PIN (۴ تر ۸ عددونه)</label>
-        <input id="appPin" type="password" inputmode="numeric" minlength="4" maxlength="8" placeholder="PIN ولیکئ">
-
-        <button type="button" id="savePinBtn" class="primary-btn">PIN خوندي کول</button>
-        <button type="button" id="disablePinBtn" class="text-btn">قلف بندول</button>
-        <p id="securityMessage" class="message"></p>
-      </div>
-    </div>
-
-
-    <!-- ټیم -->
-    <div id="teamModal" class="modal hidden">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3>د ټیم مدیریت 👥</h3>
-          <button type="button" id="closeTeamModal" class="icon-btn">✕</button>
-        </div>
-
-        <form id="teamForm">
-          <label for="teamEmail">د کارکوونکي Gmail</label>
-          <input id="teamEmail" type="email" placeholder="کارکوونکي Gmail ولیکئ" required>
-
-          <label for="teamPermission">اجازه</label>
-          <select id="teamPermission">
-            <option value="view">یوازې لیدل</option>
-            <option value="edit">ثبت او سمون</option>
-            <option value="admin">د کتاب اداره</option>
-          </select>
-
-          <button type="submit" id="addTeamMemberBtn" class="primary-btn">کارکوونکی اضافه کول</button>
-        </form>
-
-        <div id="teamMembersList"></div>
-        <p id="teamMessage" class="message"></p>
-      </div>
-    </div>
-
-
-    <!-- راپورونه -->
-    <div id="reportsModal" class="modal hidden">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3>راپورونه 📊</h3>
-          <button type="button" id="closeReportsModal" class="icon-btn">✕</button>
-        </div>
-
-        <label for="reportPeriod">د راپور موده</label>
-        <select id="reportPeriod">
-          <option value="day">ورځنی راپور</option>
-          <option value="month">میاشتنی راپور</option>
-          <option value="year">کلنی راپور</option>
-        </select>
-
-        <div id="reportContent"></div>
-        <button type="button" id="exportReportBtn" class="primary-btn">راپور چاپول / PDF</button>
-      </div>
-    </div>
-
-
-    <!-- بیک اپ -->
-    <div id="backupModal" class="modal hidden">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3>بیک اپ ☁️</h3>
-          <button type="button" id="closeBackupModal" class="icon-btn">✕</button>
-        </div>
-
-        <p>د خپلو معلوماتو یوه کاپي وساتئ.</p>
-
-        <button type="button" id="downloadBackupBtn" class="primary-btn">د معلوماتو بیک اپ ښکته کول</button>
-
-        <label for="restoreBackupInput">د بیک اپ بېرته راوستل</label>
-        <input id="restoreBackupInput" type="file" accept=".json,application/json">
-
-        <button type="button" id="restoreBackupBtn" class="secondary-btn">بیک اپ بېرته راوستل</button>
-        <p id="backupMessage" class="message"></p>
-      </div>
-    </div>
-
-
-    <!-- لاندې مینو -->
-    <nav class="bottom-nav">
-      <button type="button" class="nav-btn active" data-page="booksView">
-        <span>📚</span>
-        <small>کتابونه</small>
-      </button>
-
-      <button type="button" class="nav-btn" data-page="profileView">
-        <span>👤</span>
-        <small>پروفایل</small>
-      </button>
-
-      <button type="button" class="nav-btn" data-page="settingsView">
-        <span>⚙️</span>
-        <small>تنظیمات</small>
-      </button>
-    </nav>
-
-  </section>
-</div>
-
-<div id="globalMessage" class="global-message" aria-live="polite"></div>
-<div id="globalMessage" class="global-message" aria-live="polite"></div>
-
-<script type="module" src="./app.js"></script>
-
-</body>
-</html>
+      <div class="dialog-actions"><button value="cancel" class="primary">بندول</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="teamDialog">
+    <form method="dialog" id="teamForm">
+      <h3>د ټیم غړي رول</h3>
+      <p id="teamMemberName"></p>
+      <label>رول<select id="teamRole"><option value="staff">Staff – کارکوونکی</option><option value="admin">Admin – مدیر</option></select></label>
+      <div class="dialog-actions"><button value="cancel" class="secondary">بېرته</button><button id="saveRoleBtn" value="default" class="primary">بدلون ساتل</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

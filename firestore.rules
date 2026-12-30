@@ -8,7 +8,7 @@ service cloud.firestore {
 
     function ownerEmail() {
       return signedIn()
-        && request.auth.token.email == "saifullahsafi788@gmail.com";
+        && request.auth.token.email == "Saifullahsafi788@gmail.com";
     }
 
     function ownerPath() {
