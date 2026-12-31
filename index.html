@@ -46,10 +46,21 @@ button{border:0;border-radius:12px;padding:12px 14px;font:inherit;font-weight:bo
 footer{text-align:center;color:#928aa4;font-size:11px;margin:20px 0}
 @media(max-width:420px){.wrap{padding:9px 8px 90px}.card{padding:13px}.stats{gap:5px}.stat{padding:10px 4px}.stat b{font-size:17px}.cash{min-height:100px}}
 </style>
+
+<style>
+:root{--purple:#6d28d9;--purple-dark:#4c1d95;--bg:#f5f2fc;--ink:#211b35;--muted:#817991;--line:#e9e2f4;--green:#00a84f;--red:#e00025}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 90% 0%,#eee6ff 0,transparent 34%),var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",Arial,sans-serif}
+.wrap{max-width:760px;margin:auto;padding:12px 12px 100px}.hero{background:linear-gradient(135deg,#3b167c 0%,#6d28d9 55%,#9b6bff 100%);color:white;border-radius:25px;padding:20px;box-shadow:0 12px 28px #5423a633;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:190px;height:190px;border:1px solid #ffffff24;border-radius:50%;left:-55px;top:-75px;box-shadow:0 0 0 22px #ffffff0c,0 0 0 48px #ffffff08}.hero-top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}.hero h1{font-size:27px;margin:5px 0}.hero p{margin:0;color:#e9ddff;font-size:12px}.eyebrow{font-size:11px;color:#e9ddff}.hero-icon{width:58px;height:58px;border-radius:19px;background:#ffffff20;border:1px solid #ffffff44;display:grid;place-items:center;font-size:30px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:13px;box-shadow:0 6px 20px #29134d0b}h2{font-size:18px;margin:0 0 13px;color:var(--purple-dark)}label{display:block;font-size:13px;font-weight:bold;margin:9px 0 6px}input,textarea{width:100%;padding:13px;border:1px solid #ded6ed;border-radius:13px;font:inherit;background:#fff;color:var(--ink)}input:focus,textarea:focus{outline:2px solid #b99af4;border-color:var(--purple)}button{border:0;border-radius:13px;padding:12px 14px;font:inherit;font-weight:bold;cursor:pointer;transition:transform .15s,filter .15s}button:active{transform:scale(.98)}.primary{background:linear-gradient(135deg,#6d28d9,#8b5cf6);color:#fff;box-shadow:0 5px 13px #6d28d933}.soft{background:#f0eafd;color:#5521a5}.danger{background:#fff0f1;color:#b00020}.full{width:100%}.hidden{display:none!important}.muted{color:var(--muted);font-size:12px}.msg{margin-top:10px;padding:10px;border-radius:11px;background:#f2effb;color:#51417a;font-size:13px;white-space:pre-wrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{border-radius:17px;padding:14px 8px;text-align:center;background:linear-gradient(145deg,#f6f1ff,#fff);border:1px solid #eee6fa}.stat b{display:block;font-size:22px;margin-top:7px}.stat small{color:#706984;font-size:11px}.stat.in{background:linear-gradient(145deg,#e1ffed,#f8fff9)}.stat.out{background:linear-gradient(145deg,#ffe5e9,#fff8f8)}.stat.in b{color:#008b43}.stat.out b{color:#d00028}.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cash{min-height:120px;border-radius:20px;color:white;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-shadow:0 9px 18px #0002}.cash span{font-size:13px}.cash.in{background:linear-gradient(145deg,#00d65b,#00843c)}.cash.out{background:linear-gradient(145deg,#ff3156,#c40020)}.cash.selected{outline:4px solid #6d28d944;outline-offset:2px}
+.tabs{display:flex;gap:7px;margin:13px 0}.tabs button{flex:1;background:#eee9f7;color:#62577a}.tabs button.active{background:var(--purple);color:#fff}.entry{border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;background:linear-gradient(145deg,#fff,#fcfaff)}.entryhead{display:flex;justify-content:space-between;gap:8px;align-items:center}.typepill{font-weight:bold;border-radius:10px;padding:7px 11px;font-size:12px}.typepill.in{background:#d9ffe8;color:#007c38}.typepill.out{background:#ffe0e4;color:#bd001e}.amount{font-size:21px;font-weight:900}.amount.in{color:var(--green)}.amount.out{color:var(--red)}.entry .row{margin-top:10px}.entry .row button{font-size:12px;padding:10px}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{flex:1}.pin{font-size:25px;text-align:center;letter-spacing:9px}#authCard,#lockCard{max-width:540px;margin:16px auto}#app{padding-bottom:10px}.account-strip{align-items:center}.bottom-nav{position:fixed;z-index:20;bottom:0;left:50%;transform:translateX(-50%);width:min(760px,100%);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:9px 14px calc(9px + env(safe-area-inset-bottom));background:#ffffffed;backdrop-filter:blur(16px);border-top:1px solid #e8e0f2;box-shadow:0 -8px 24px #29134d12}.nav-item{background:transparent;color:#817991;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;font-size:11px}.nav-item span{font-size:21px}.nav-item.active{color:var(--purple);background:#f1eaff;border-radius:14px}.help-icon{font-size:35px;margin-bottom:8px}.help-card>p{color:var(--muted);font-size:13px}.help-step{display:flex;flex-direction:column;gap:5px;padding:13px;margin-top:9px;border-radius:14px;background:#f7f3ff;border-right:4px solid var(--purple)}.help-step b{color:var(--purple-dark);font-size:14px}.help-step span{font-size:12px;color:#6f687e}.setting-line{display:flex;justify-content:space-between;gap:10px;padding:13px 2px;border-bottom:1px solid var(--line);font-size:13px}.setting-line b{color:var(--purple-dark);direction:ltr}footer{text-align:center;color:#928aa4;font-size:11px;margin:20px 0}
+@media(max-width:420px){.wrap{padding:9px 8px 100px}.card{padding:13px}.stats{gap:5px}.stat{padding:11px 4px}.stat b{font-size:17px}.cash{min-height:108px}.hero{padding:17px}}
+</style>
+
 </head>
 <body>
 <main class="wrap">
-<header><h1>روزنامچه</h1><p>Cash Book · د حساب کتاب خوندي دفتر</p></header>
+<header class="hero"><div class="hero-top"><div><span class="eyebrow">ستاسو د حسابونو ملګری</span><h1>روزنامچه</h1><p>Cash Book · هوښیار حساب، اسانه مدیریت</p></div><div class="hero-icon">📒</div></div></header>
 
 <section id="authCard" class="card">
 <h2 id="authTitle">خپل حساب ته داخل شئ</h2>
@@ -73,7 +84,7 @@ footer{text-align:center;color:#928aa4;font-size:11px;margin:20px 0}
 </section>
 
 <section id="app" class="hidden">
-<div class="card row" style="align-items:center"><div style="flex:2"><b id="hello">ښه راغلاست</b><div class="muted" id="userEmail"></div></div><button id="lockNow" class="soft">قلف</button><button id="logout" class="danger">Logout</button></div>
+<div class="card row account-strip" style="align-items:center"><div style="flex:2"><b id="hello">ښه راغلاست</b><div class="muted" id="userEmail"></div></div><button id="lockNow" class="soft">قلف</button><button id="logout" class="danger">Logout</button></div>
 <div class="card">
 <h2>د حساب لنډیز</h2>
 <div class="stats">
@@ -103,12 +114,21 @@ footer{text-align:center;color:#928aa4;font-size:11px;margin:20px 0}
 <input id="search" placeholder="د تشریح له مخې لټون">
 <div id="entries"></div>
 </div>
-<div class="card">
+</div><!-- end booksView -->
+<div id="helpView" class="view hidden">
+ <div class="card help-card"><div class="help-icon">💡</div><h2>د روزنامچې لارښود</h2><p>خپل حسابونه په اسانه ثبت او اداره کړئ.</p><div class="help-step"><b>۱ ـ Cash IN</b><span>کله چې پیسې ترلاسه کوئ، شین تڼۍ ووهئ.</span></div><div class="help-step"><b>۲ ـ Cash OUT</b><span>کله چې پیسې ورکوئ، سره تڼۍ ووهئ.</span></div><div class="help-step"><b>۳ ـ سمون او کاپي</b><span>د هر ثبت د سمولو، نقلولو یا د داخل/خارج بدلولو اختیار وکاروئ.</span></div><div class="help-step"><b>۴ ـ Cloud بیک‌اپ</b><span>د هماغه Gmail حساب په کارولو سره خپل معلومات په بل موبایل کې هم ترلاسه کړئ.</span></div></div>
+</div>
+<div id="settingsView" class="view hidden">
+ <div class="card"><h2>تنظیمات</h2><div class="setting-line"><span>حساب</span><b id="settingsUser">—</b></div><div class="setting-line"><span>امنیت</span><b>۴ عددي PIN</b></div><div class="setting-line"><span>د معلوماتو خونديتوب</span><b>Firebase Cloud</b></div><button id="settingsLock" class="soft full" style="margin-top:12px">🔒 اپلیکیشن قلف کړه</button><button id="settingsLogout" class="danger full" style="margin-top:8px">له حسابه وتل</button></div>
+</div>
+<div class="card settings-backup hidden" id="backupCard">
 <h2>بیک‌اپ او معلومات</h2>
 <p class="muted">ثبتونه په اتومات ډول د همدې Gmail حساب Cloud ته همغږي کېږي. په نوي موبایل کې د همدې Gmail او پاسورډ له لارې ننوتل وکړئ.</p>
 <div class="toolbar"><button id="downloadBackup" class="soft">JSON بیک‌اپ ښکته کول</button><button id="restoreBtn" class="soft">بیک‌اپ بېرته پورته کول</button><input id="restoreFile" type="file" accept="application/json" class="hidden"></div>
 <div id="cloudMsg" class="msg">Cloud همغږي ته انتظار...</div>
 </div>
+</div><!-- end settings backup -->
+<nav class="bottom-nav" aria-label="اصلي مینو"><button class="nav-item active" data-nav="booksView"><span>📚</span><b>کیش بوک</b></button><button class="nav-item" data-nav="helpView"><span>💡</span><b>مرسته</b></button><button class="nav-item" data-nav="settingsView"><span>⚙️</span><b>تنظیمات</b></button></nav>
 </section>
 <footer>روزنامچه · ستاسو معلومات د Firebase حساب سره تړلي دي</footer>
 </main>
@@ -179,6 +199,14 @@ $("restoreBtn").onclick=()=>$("restoreFile").click();
 $("restoreFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.entries))throw new Error("د بیک‌اپ بڼه ناسمه ده.");const batch=db.batch();data.entries.forEach(x=>{const ref=db.collection("users").doc(currentUser.uid).collection("entries").doc();batch.set(ref,{type:x.type==="out"?"out":"in",amount:Number(x.amount)||0,note:String(x.note||""),date:x.date||today(),createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:currentUser.uid})});await batch.commit();$("cloudMsg").textContent="بیک‌اپ بېرته پورته شو."}catch(err){$("cloudMsg").textContent="Restore ستونزه: "+err.message}e.target.value=""};
 auth.onAuthStateChanged(async u=>{if(!u){currentUser=null;if(unsubscribe)unsubscribe();showOnly("authCard");return}currentUser=u;$("userEmail").textContent=u.email||"";$("hello").textContent="ښه راغلاست "+(u.displayName||"");startCloud();await showPinGate()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&currentUser&&!$("app").classList.contains("hidden"))showPinGate()});
+
+// د ښکلي لاندې مینو او تنظیماتو تڼۍ
+function showMainView(id){['booksView','helpView','settingsView'].forEach(v=>document.getElementById(v)?.classList.toggle('hidden',v!==id));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.nav===id));document.getElementById('backupCard')?.classList.toggle('hidden',id!=='settingsView');}
+document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>showMainView(b.dataset.nav)));
+document.getElementById('settingsLock')?.addEventListener('click',()=>document.getElementById('lockNow').click());
+document.getElementById('settingsLogout')?.addEventListener('click',()=>document.getElementById('logout').click());
+const settingsUser=document.getElementById('settingsUser');if(settingsUser){const syncSettings=()=>settingsUser.textContent=currentUser?.email||'—';setInterval(syncSettings,1500);}
+
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("SW",e)));
 </script>
 </body></html>
