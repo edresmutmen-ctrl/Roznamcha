@@ -1,12 +1,184 @@
-<!doctype html><html lang="ps" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#6d28d9"><title>روزنامچه | Cash Book</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css"></head><body>
-<header><div class="brand"><b>ر</b><span>روزنامچه<small> CASH BOOK</small></span></div><button id="quickProfile">س</button></header>
-<main>
-<section id="home" class="page active"><div class="welcome"><div><small>ستړی مه شې</small><h1 id="hello">زما حسابونه</h1><p>خپل کتابونه او حسابونه دلته اداره کړئ.</p></div><span id="today"></span></div>
-<div class="stats"><article class="hero"><small>ټول بیلانس</small><strong id="balanceAll">0</strong><small>د ټولو کتابونو مجموعه</small></article><article><small>ټول عاید</small><strong id="incomeAll">0</strong></article><article><small>ټول مصرف</small><strong id="expenseAll">0</strong></article></div>
-<div class="heading"><div><h2>زما کتابونه</h2><small>هر کتاب خپل جلا حساب لري</small></div><button class="primary" id="addBook">＋ نوی کتاب</button></div><div id="books" class="books"></div><div id="empty" class="empty"><b>▤</b><h3>تر اوسه کتاب نشته</h3><p>د خپل حساب لپاره لومړی کتاب جوړ کړئ.</p><button class="primary" id="addFirst">＋ نوی کتاب جوړول</button></div></section>
-<section id="ledger" class="page"><button class="back" id="back">← بېرته کتابونو ته</button><div class="heading"><div><small>حساب کتاب</small><h1 id="bookName"></h1></div><button id="editBook" class="lite">✎</button></div><div class="balance"><small>اوسنی بیلانس</small><strong id="bookBalance">0</strong><small id="currencyLabel"></small></div><div class="actions"><button id="addIncome">＋ عاید ثبتول</button><button id="addExpense">－ مصرف ثبتول</button></div><div class="heading"><h2>معاملې</h2><button id="filter" class="lite">ټولې</button></div><div id="transactions"></div><div id="emptyTx" class="empty"><h3>معامله نشته</h3><p>لومړی عاید یا مصرف ثبت کړئ.</p></div></section>
-<section id="profile" class="page"><small>شخصي معلومات</small><h1>پروفایل</h1><div class="panel"><div id="avatar" class="avatar">س</div><label class="upload">عکس بدلول<input type="file" id="photo" accept="image/*"></label><label>بشپړ نوم<input id="name" placeholder="خپل نوم ولیکئ"></label><label>Gmail<input id="email" type="email" placeholder="name@gmail.com"></label><button class="primary wide" id="saveProfile">معلومات خوندي کول</button></div></section>
-<section id="settings" class="page"><small>اپلیکیشن اداره کړئ</small><h1>تنظیمات</h1><div class="panel settings"><button id="pin">⌑　 امنیت او PIN <small>۴ تر ۸ عددونو قلف</small></button><button id="export">⇩　 بیک اپ ډاونلوډ <small>JSON فایل</small></button><button id="import">⇧　 بیک اپ بېرته راوستل <small>JSON فایل واردول</small></button><button id="report">▥　 احصایې او راپور</button><button id="print">⎙　 چاپ / PDF</button><button id="team">♧　 ټیم او کارکوونکي <small>د کلاوډ تنظیم ته اړتیا لري</small></button><button id="help">؟　 مرسته</button></div><p class="notice">دا لومړنۍ نسخه معلومات په همدې وسیله کې ساتي. د Google Login، کلاوډ بیک اپ او د کارکوونکو ګډ کار لپاره Firebase تنظیم ته اړتیا ده.</p></section>
-</main><nav><button data-page="home" class="selected">▦<small>کتابونه</small></button><button data-page="profile">♙<small>پروفایل</small></button><button data-page="settings">⚙<small>تنظیمات</small></button></nav>
-<div id="modal" class="shade hidden"><div class="dialog"><div class="dlghead"><h2 id="modalTitle"></h2><button id="close">×</button></div><div id="modalBody"></div></div></div><div id="toast"></div><div id="lock" class="shade hidden"><div class="dialog"><h2>روزنامچه</h2><p>د اپلیکیشن PIN ولیکئ</p><input id="unlockPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN"><button id="unlock" class="primary wide">خلاصول</button><p id="lockError"></p></div></div><input id="jsonFile" type="file" accept=".json" hidden>
-<script src="app.js"></script><script>if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));</script></body></html>
+<!doctype html>
+<html lang="ps" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6d28d9">
+<meta name="description" content="روزنامچه - د حساب کتاب خوندي دفتر">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="روزنامچه">
+<title>روزنامچه | Cash Book</title>
+<style>
+:root{--purple:#6d28d9;--purple2:#4c1d95;--bg:#f6f3ff;--ink:#211b35;--muted:#77718a;--line:#e9e3f5;--green:#00a84f;--red:#e00025}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",Arial,sans-serif}
+.wrap{max-width:760px;margin:auto;padding:14px 12px 90px}
+header{background:linear-gradient(135deg,#4c1d95,#6d28d9 60%,#8b5cf6);color:#fff;border-radius:22px;padding:20px;box-shadow:0 10px 26px #6d28d933}
+h1{font-size:25px;margin:0 0 4px}header p{margin:0;color:#ede9fe;font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:13px;box-shadow:0 4px 16px #28134d09}
+h2{font-size:18px;margin:0 0 13px;color:var(--purple2)}
+label{display:block;font-size:13px;font-weight:bold;margin:9px 0 6px}
+input,textarea{width:100%;padding:12px;border:1px solid #dcd5e9;border-radius:11px;font:inherit;background:#fff;color:var(--ink)}
+button{border:0;border-radius:12px;padding:12px 14px;font:inherit;font-weight:bold;cursor:pointer}
+.primary{background:var(--purple);color:white}.soft{background:#eee8fb;color:var(--purple2)}.danger{background:#fff0f1;color:#b00020}
+.full{width:100%}.row{display:flex;gap:9px;flex-wrap:wrap}.row>*{flex:1;min-width:0}
+.hidden{display:none!important}.msg{margin-top:10px;padding:10px;border-radius:10px;background:#f2effb;color:#51417a;font-size:13px;white-space:pre-wrap}
+.muted{color:var(--muted);font-size:12px}
+#authCard{max-width:540px;margin:14px auto}.authlinks{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
+.authlinks button{background:transparent;color:var(--purple);padding:5px;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{border-radius:14px;padding:12px 8px;text-align:center;background:#f7f4ff}
+.stat b{display:block;font-size:21px;margin-top:5px}.stat small{color:#706984;font-size:11px}
+.stat.in b{color:var(--green)}.stat.out b{color:var(--red)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cash{min-height:112px;border-radius:18px;color:white;font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:0 7px 16px #0002}
+.cash span{font-size:13px}.cash.in{background:linear-gradient(145deg,#00c853,#008b3d)}.cash.out{background:linear-gradient(145deg,#ff1744,#c40020)}
+.cash.selected{outline:4px solid #6d28d944;outline-offset:2px}
+.tabs{display:flex;gap:7px;margin:13px 0}.tabs button{flex:1;background:#eae4f7;color:#62577a}.tabs button.active{background:var(--purple);color:#fff}
+.entry{border:1px solid var(--line);border-radius:14px;padding:13px;margin:9px 0}
+.entryhead{display:flex;justify-content:space-between;gap:8px;align-items:center}.typepill{font-weight:bold;border-radius:9px;padding:6px 10px;font-size:12px}
+.typepill.in{background:#d9ffe8;color:#007c38}.typepill.out{background:#ffe0e4;color:#bd001e}
+.amount{font-size:20px;font-weight:800}.amount.in{color:var(--green)}.amount.out{color:var(--red)}
+.entry .row{margin-top:9px}.entry .row button{font-size:12px;padding:9px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{flex:1}
+#lockCard{max-width:420px;margin:35px auto;text-align:center}.pin{font-size:25px;text-align:center;letter-spacing:9px}
+footer{text-align:center;color:#928aa4;font-size:11px;margin:20px 0}
+@media(max-width:420px){.wrap{padding:9px 8px 90px}.card{padding:13px}.stats{gap:5px}.stat{padding:10px 4px}.stat b{font-size:17px}.cash{min-height:100px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header><h1>روزنامچه</h1><p>Cash Book · د حساب کتاب خوندي دفتر</p></header>
+
+<section id="authCard" class="card">
+<h2 id="authTitle">خپل حساب ته داخل شئ</h2>
+<p class="muted">د Gmail له لارې حساب جوړ کړئ. ستاسو حسابونه او ثبتونه په Cloud کې خوندي کېږي.</p>
+<label>Gmail ادرس</label><input id="email" type="email" autocomplete="username" placeholder="name@gmail.com" dir="ltr">
+<label>پاسورډ</label><input id="password" type="password" autocomplete="current-password" placeholder="لږ تر لږه ۶ توري">
+<label id="nameLabel" class="hidden">ستاسو نوم</label><input id="displayName" class="hidden" placeholder="نوم">
+<button id="loginBtn" class="primary full" style="margin-top:14px">ننوتل</button>
+<button id="registerBtn" class="soft full" style="margin-top:8px">نوی اکونټ جوړول</button>
+<div class="authlinks"><button id="forgotBtn">پاسورډ هېر شوی؟</button><button id="toggleAuthBtn">د ننوتلو پاڼه</button></div>
+<div id="authMsg" class="msg">د حساب جوړولو لپاره Gmail او پاسورډ ولیکئ.</div>
+</section>
+
+<section id="lockCard" class="card hidden">
+<h2 id="lockTitle">۴ عددي PIN جوړ کړئ</h2>
+<p class="muted" id="lockHint">دا PIN به په عادي استعمال کې د اپلیکیشن د خلاصولو لپاره وي.</p>
+<input id="pinInput" class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+<button id="pinBtn" class="primary full" style="margin-top:12px">خوندي / خلاصول</button>
+<button id="pinLogout" class="soft full" style="margin-top:8px">له حسابه وتل</button>
+<div id="pinMsg" class="msg"></div>
+</section>
+
+<section id="app" class="hidden">
+<div class="card row" style="align-items:center"><div style="flex:2"><b id="hello">ښه راغلاست</b><div class="muted" id="userEmail"></div></div><button id="lockNow" class="soft">قلف</button><button id="logout" class="danger">Logout</button></div>
+<div class="card">
+<h2>د حساب لنډیز</h2>
+<div class="stats">
+<div class="stat in"><small>ټول داخل</small><b id="totalIn">0</b></div>
+<div class="stat out"><small>ټول خارج</small><b id="totalOut">0</b></div>
+<div class="stat"><small>بیلانس</small><b id="balance">0</b></div>
+</div>
+</div>
+<div class="card">
+<h2 id="formTitle">نوی ثبت</h2>
+<div class="actions">
+<button class="cash in" id="chooseIn">⬇ CASH IN<span>داخل / پیسې ترلاسه شوې</span></button>
+<button class="cash out" id="chooseOut">⬆ CASH OUT<span>خارج / پیسې ورکړل شوې</span></button>
+</div>
+<form id="entryForm">
+<input type="hidden" id="entryId"><input type="hidden" id="entryType" value="in">
+<label>مبلغ</label><input id="amount" type="number" min="0.01" step="0.01" required placeholder="0.00">
+<label>تشریح / یادښت</label><textarea id="note" rows="2" placeholder="د پیسو علت یا تفصیل"></textarea>
+<label>نېټه</label><input id="entryDate" type="date" required>
+<button class="primary full" id="saveEntry" style="margin-top:12px">ثبتول</button>
+<button type="button" class="soft full hidden" id="cancelEdit" style="margin-top:8px">سمون لغوه کول</button>
+<div id="entryMsg" class="msg"></div>
+</form>
+</div>
+<div class="card">
+<div class="tabs"><button class="active" data-view="all">ټول ثبتونه</button><button data-view="in">داخل</button><button data-view="out">خارج</button></div>
+<input id="search" placeholder="د تشریح له مخې لټون">
+<div id="entries"></div>
+</div>
+<div class="card">
+<h2>بیک‌اپ او معلومات</h2>
+<p class="muted">ثبتونه په اتومات ډول د همدې Gmail حساب Cloud ته همغږي کېږي. په نوي موبایل کې د همدې Gmail او پاسورډ له لارې ننوتل وکړئ.</p>
+<div class="toolbar"><button id="downloadBackup" class="soft">JSON بیک‌اپ ښکته کول</button><button id="restoreBtn" class="soft">بیک‌اپ بېرته پورته کول</button><input id="restoreFile" type="file" accept="application/json" class="hidden"></div>
+<div id="cloudMsg" class="msg">Cloud همغږي ته انتظار...</div>
+</div>
+</section>
+<footer>روزنامچه · ستاسو معلومات د Firebase حساب سره تړلي دي</footer>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig={
+ apiKey:"AIzaSyDbqdqhkL-pxQuHfUz9MymZsXn8bBYDumc",
+ authDomain:"hawala1app.firebaseapp.com",
+ projectId:"hawala1app",
+ storageBucket:"hawala1app.firebasestorage.app",
+ messagingSenderId:"235879446196",
+ appId:"1:235879446196:web:6d3f5fc063113422cc09e1"
+};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(),db=firebase.firestore();
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+const $=id=>document.getElementById(id);
+let currentUser=null,entries=[],unsubscribe=null,authMode="login",viewMode="all",pinMode="setup",pinHash="";
+const today=()=>new Date().toISOString().slice(0,10);
+$("entryDate").value=today();
+
+function setAuthMode(mode){
+ authMode=mode;
+ $("authTitle").textContent=mode==="register"?"نوی اکونټ جوړول":"خپل حساب ته داخل شئ";
+ $("nameLabel").classList.toggle("hidden",mode!=="register");
+ $("displayName").classList.toggle("hidden",mode!=="register");
+ $("loginBtn").classList.toggle("hidden",mode!=="login");
+ $("registerBtn").classList.toggle("hidden",mode!=="register");
+ $("toggleAuthBtn").textContent=mode==="register"?"بېرته ننوتل":"نوی اکونټ جوړول";
+ $("forgotBtn").classList.toggle("hidden",mode!=="login");
+ $("authMsg").textContent=mode==="register"?"یوازې صحیح Gmail ادرس او لږ تر لږه ۶ توري پاسورډ وکاروئ.":"خپل Gmail او پاسورډ ولیکئ.";
+}
+$("toggleAuthBtn").onclick=()=>setAuthMode(authMode==="login"?"register":"login");
+function authError(e){const m={"auth/invalid-email":"د Gmail ادرس ناسم دی.","auth/user-not-found":"دا حساب نشته.","auth/wrong-password":"پاسورډ ناسم دی.","auth/invalid-credential":"Gmail یا پاسورډ ناسم دی.","auth/email-already-in-use":"دا Gmail مخکې حساب لري.","auth/weak-password":"پاسورډ لږ تر لږه ۶ توري ولري.","auth/too-many-requests":"ډېرې هڅې وشوې؛ وروسته بیا هڅه وکړئ.","auth/network-request-failed":"انټرنېټ وګورئ."};return m[e.code]||e.message||"ستونزه پېښه شوه."}
+function validGmail(v){return /^[a-zA-Z0-9._%+-]+@gmail\.com$/i.test(v)}
+$("loginBtn").onclick=async()=>{const email=$("email").value.trim(),password=$("password").value;if(!validGmail(email)){$("authMsg").textContent="مهرباني وکړئ صحیح @gmail.com ادرس ولیکئ.";return}try{$("authMsg").textContent="ننوتل...";await auth.signInWithEmailAndPassword(email,password)}catch(e){$("authMsg").textContent=authError(e)}};
+$("registerBtn").onclick=async()=>{const email=$("email").value.trim(),password=$("password").value,name=$("displayName").value.trim();if(!validGmail(email)){$("authMsg").textContent="مهرباني وکړئ صحیح @gmail.com ادرس ولیکئ.";return}if(password.length<6){$("authMsg").textContent="پاسورډ لږ تر لږه ۶ توري ولري.";return}try{$("authMsg").textContent="حساب جوړېږي...";const c=await auth.createUserWithEmailAndPassword(email,password);if(name)await c.user.updateProfile({displayName:name})}catch(e){$("authMsg").textContent=authError(e)}};
+$("forgotBtn").onclick=async()=>{const email=$("email").value.trim();if(!validGmail(email)){$("authMsg").textContent="لومړی صحیح Gmail ادرس ولیکئ.";return}try{await auth.sendPasswordResetEmail(email);$("authMsg").textContent="د پاسورډ د بیا جوړولو لینک Gmail ته واستول شو."}catch(e){$("authMsg").textContent=authError(e)}};
+
+function pinKey(uid){return "roznamcha_pin_hash_"+uid}
+async function hashPin(pin){const data=new TextEncoder().encode(pin);const digest=await crypto.subtle.digest("SHA-256",data);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function showOnly(id){["authCard","lockCard","app"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+async function showPinGate(){const saved=localStorage.getItem(pinKey(currentUser.uid));pinMode=saved?"unlock":"setup";$("lockTitle").textContent=saved?"۴ عددي PIN ولیکئ":"۴ عددي PIN جوړ کړئ";$("lockHint").textContent=saved?"د اپلیکیشن خلاصولو لپاره خپل PIN ولیکئ.":"دا PIN یوازې د همدې موبایل لپاره دی؛ په نوي موبایل کې به لومړی ځل نوی PIN جوړوئ."; $("pinBtn").textContent=saved?"خلاصول":"PIN خوندي کول";$("pinInput").value="";$("pinMsg").textContent="";showOnly("lockCard")}
+$("pinBtn").onclick=async()=>{const p=$("pinInput").value;if(!/^\d{4}$/.test(p)){$("pinMsg").textContent="PIN باید دقیقاً ۴ عددونه وي.";return}const h=await hashPin(p),key=pinKey(currentUser.uid);if(pinMode==="setup"){localStorage.setItem(key,h);showOnly("app");$("pinInput").value="";return}if(h!==localStorage.getItem(key)){$("pinMsg").textContent="PIN ناسم دی.";return}showOnly("app");$("pinInput").value=""};
+$("pinInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("pinBtn").click()});
+$("pinLogout").onclick=()=>auth.signOut();
+$("lockNow").onclick=()=>showPinGate();
+$("logout").onclick=async()=>{if(unsubscribe)unsubscribe();await auth.signOut()};
+function fmt(n){return Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2})}
+function renderStats(){const ins=entries.filter(x=>x.type==="in").reduce((s,x)=>s+Number(x.amount||0),0),outs=entries.filter(x=>x.type==="out").reduce((s,x)=>s+Number(x.amount||0),0);$("totalIn").textContent=fmt(ins);$("totalOut").textContent=fmt(outs);$("balance").textContent=fmt(ins-outs)}
+function selectType(t){$("entryType").value=t;$("chooseIn").classList.toggle("selected",t==="in");$("chooseOut").classList.toggle("selected",t==="out")}
+$("chooseIn").onclick=()=>selectType("in");$("chooseOut").onclick=()=>selectType("out");selectType("in");
+function resetForm(){$("entryId").value="";$("amount").value="";$("note").value="";$("entryDate").value=today();$("formTitle").textContent="نوی ثبت";$("saveEntry").textContent="ثبتول";$("cancelEdit").classList.add("hidden");selectType("in")}
+$("cancelEdit").onclick=resetForm;
+$("entryForm").onsubmit=async e=>{e.preventDefault();if(!currentUser)return;const id=$("entryId").value;const doc={type:$("entryType").value,amount:Number($("amount").value),note:$("note").value.trim(),date:$("entryDate").value,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:currentUser.uid};try{if(id){await db.collection("users").doc(currentUser.uid).collection("entries").doc(id).set(doc,{merge:true})}else{doc.createdAt=firebase.firestore.FieldValue.serverTimestamp();doc.createdBy=currentUser.uid;await db.collection("users").doc(currentUser.uid).collection("entries").add(doc)}resetForm();$("entryMsg").textContent="ثبت په بریالیتوب خوندي شو."}catch(err){$("entryMsg").textContent="د خوندي کولو ستونزه: "+err.message}};
+function editEntry(id){const x=entries.find(a=>a.id===id);if(!x)return;$("entryId").value=id;$("amount").value=x.amount;$("note").value=x.note||"";$("entryDate").value=x.date||today();selectType(x.type);$("formTitle").textContent="ثبت سمول";$("saveEntry").textContent="بدلونونه خوندي کړه";$("cancelEdit").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"})}
+async function toggleEntry(id){const x=entries.find(a=>a.id===id);if(!x)return;const t=x.type==="in"?"out":"in";if(!confirm(t==="out"?"دا داخل ثبت خارج ته بدل شي؟":"دا خارج ثبت داخل ته بدل شي؟"))return;await db.collection("users").doc(currentUser.uid).collection("entries").doc(id).update({type:t,updatedAt:firebase.firestore.FieldValue.serverTimestamp()})}
+async function deleteEntry(id){if(!confirm("دا ثبت حذف شي؟"))return;await db.collection("users").doc(currentUser.uid).collection("entries").doc(id).delete()}
+function renderEntries(){const q=$("search").value.trim().toLowerCase();let list=entries.filter(x=>(viewMode==="all"||x.type===viewMode)&&(!q||(x.note||"").toLowerCase().includes(q)));$("entries").innerHTML=list.length?list.map(x=>`<article class="entry"><div class="entryhead"><span class="typepill ${x.type}">${x.type==="in"?"CASH IN · داخل":"CASH OUT · خارج"}</span><span class="amount ${x.type}">${fmt(x.amount)}</span></div><div style="margin-top:8px">${escapeHtml(x.note||"بې تشریحه ثبت")}</div><div class="muted" style="margin-top:5px">${escapeHtml(x.date||"")}</div><div class="row"><button class="soft" onclick="editEntry('${x.id}')">Edit / سمول</button><button class="soft" onclick="toggleEntry('${x.id}')">IN ↔ OUT بدلول</button><button class="danger" onclick="deleteEntry('${x.id}')">حذف</button></div></article>`).join(""):"<p class='muted'>تر اوسه ثبت نشته.</p>";renderStats()}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("search").oninput=renderEntries;
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{viewMode=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));renderEntries()});
+function startCloud(){if(unsubscribe)unsubscribe();$("cloudMsg").textContent="Cloud سره نښلېږي...";unsubscribe=db.collection("users").doc(currentUser.uid).collection("entries").orderBy("date","desc").onSnapshot(s=>{entries=s.docs.map(d=>({id:d.id,...d.data()}));renderEntries();$("cloudMsg").textContent="Cloud بیک‌اپ فعال دی ✓";},e=>$("cloudMsg").textContent="Cloud ستونزه: "+e.message)}
+$("downloadBackup").onclick=()=>{const blob=new Blob([JSON.stringify({app:"Roznamcha",version:1,exportedAt:new Date().toISOString(),entries},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="roznamcha-backup.json";a.click();URL.revokeObjectURL(a.href)};
+$("restoreBtn").onclick=()=>$("restoreFile").click();
+$("restoreFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.entries))throw new Error("د بیک‌اپ بڼه ناسمه ده.");const batch=db.batch();data.entries.forEach(x=>{const ref=db.collection("users").doc(currentUser.uid).collection("entries").doc();batch.set(ref,{type:x.type==="out"?"out":"in",amount:Number(x.amount)||0,note:String(x.note||""),date:x.date||today(),createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:currentUser.uid})});await batch.commit();$("cloudMsg").textContent="بیک‌اپ بېرته پورته شو."}catch(err){$("cloudMsg").textContent="Restore ستونزه: "+err.message}e.target.value=""};
+auth.onAuthStateChanged(async u=>{if(!u){currentUser=null;if(unsubscribe)unsubscribe();showOnly("authCard");return}currentUser=u;$("userEmail").textContent=u.email||"";$("hello").textContent="ښه راغلاست "+(u.displayName||"");startCloud();await showPinGate()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&currentUser&&!$("app").classList.contains("hidden"))showPinGate()});
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("SW",e)));
+</script>
+</body></html>
